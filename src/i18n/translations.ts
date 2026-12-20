@@ -1,0 +1,321 @@
+import type { NodeCategory } from '../core/model/types';
+
+export type Locale = 'ko' | 'en';
+
+export interface TranslationDictionary {
+  brandSubtitle: string;
+  toolbar: {
+    undo: string;
+    redo: string;
+    newCanvas: string;
+    resetStarter: string;
+    importJson: string;
+    exportJson: string;
+    phaseBadge: string;
+    toggleTheme: string;
+    toggleLocale: string;
+  };
+  palette: {
+    title: string;
+    searchPlaceholder: string;
+    dragHint: string;
+    noMatches: string;
+    categories: Record<NodeCategory, string>;
+  };
+  canvas: {
+    fitToView: string;
+    zoomIn: string;
+    zoomOut: string;
+    resetZoom: string;
+    gridSnap: string;
+    nodesCount: string;
+    edgesCount: string;
+    emptyTitle: string;
+    emptySubtitle: string;
+    dropJsonHint: string;
+  };
+  inspector: {
+    overviewTitle: string;
+    docName: string;
+    docDescription: string;
+    simSeed: string;
+    summaryStats: string;
+    estBaseInfra: string;
+    shortcutsTitle: string;
+    nodeTitle: string;
+    edgeTitle: string;
+    multiSelectTitle: string;
+    label: string;
+    notes: string;
+    instances: string;
+    capacityRps: string;
+    baseLatencyMs: string;
+    maxQueueSize: string;
+    timeoutMs: string;
+    baseErrorRatePct: string;
+    monthlyCostUsd: string;
+    trafficSection: string;
+    trafficRps: string;
+    trafficPattern: string;
+    cacheSection: string;
+    cacheHitRatePct: string;
+    cacheWarmupSec: string;
+    resilienceSection: string;
+    maxRetries: string;
+    circuitBreaker: string;
+    cbErrorThresholdPct: string;
+    cbOpenDurationMs: string;
+    llmSection: string;
+    ttftMs: string;
+    tpotMs: string;
+    avgInputTokens: string;
+    avgOutputTokens: string;
+    rpmLimit: string;
+    tpmLimit: string;
+    inputCostPer1M: string;
+    outputCostPer1M: string;
+    agentSection: string;
+    agentStepMultiplier: string;
+    edgeLabel: string;
+    edgeMode: string;
+    edgeModeSync: string;
+    edgeModeAsync: string;
+    edgeWeight: string;
+    edgeLatencyMs: string;
+    edgeRetry: string;
+    deleteSelected: string;
+    duplicateSelected: string;
+    alignHorizontal: string;
+    alignVertical: string;
+  };
+  toasts: {
+    exported: string;
+    imported: string;
+    importError: string;
+    resetDone: string;
+    blankCreated: string;
+    duplicated: string;
+  };
+  shortcuts: Array<{ keys: string; desc: string }>;
+}
+
+export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
+  ko: {
+    brandSubtitle: 'Executable Architecture Studio',
+    toolbar: {
+      undo: '실행 취소 (Ctrl+Z)',
+      redo: '다시 실행 (Ctrl+Y)',
+      newCanvas: '빈 보드',
+      resetStarter: '기본 템플릿',
+      importJson: 'JSON 불러오기',
+      exportJson: 'JSON 저장',
+      phaseBadge: 'v0.1 캔버스 코어',
+      toggleTheme: '테마 전환',
+      toggleLocale: '언어 전환 (KO/EN)',
+    },
+    palette: {
+      title: '노드 카탈로그',
+      searchPlaceholder: '노드 검색 (예: LLM, Redis, DB)...',
+      dragHint: '캔버스로 드래그하거나 클릭해 추가',
+      noMatches: '일치하는 노드가 없습니다.',
+      categories: {
+        ingress: '진입 · 트래픽',
+        compute: '컴퓨트 · 서비스',
+        data: '데이터 · 메시징',
+        ai: 'AI / LLM 인프라',
+        external: '외부 연동',
+      },
+    },
+    canvas: {
+      fitToView: '화면에 맞추기 (F)',
+      zoomIn: '확대',
+      zoomOut: '축소',
+      resetZoom: '100%',
+      gridSnap: '격자 스냅 (G)',
+      nodesCount: '노드',
+      edgesCount: '연결',
+      emptyTitle: '아키텍처 캔버스가 비어 있습니다',
+      emptySubtitle: '좌측 팔레트에서 노드를 드래그하거나 클릭해 설계를 시작하세요.',
+      dropJsonHint: '.archpulse.json 파일을 여기에 놓아 불러오기',
+    },
+    inspector: {
+      overviewTitle: '아키텍처 개요',
+      docName: '문서 이름',
+      docDescription: '설명',
+      simSeed: '결정론적 시드 (Seed)',
+      summaryStats: '구성 요약',
+      estBaseInfra: '기본 인프라 월 추정비',
+      shortcutsTitle: '핵심 단축키',
+      nodeTitle: '노드 속성',
+      edgeTitle: '연결선 속성',
+      multiSelectTitle: '다중 선택',
+      label: '이름',
+      notes: '설계 메모',
+      instances: '인스턴스 수',
+      capacityRps: '인스턴스당 처리량 (RPS)',
+      baseLatencyMs: '기본 지연시간 (ms)',
+      maxQueueSize: '최대 큐 용량',
+      timeoutMs: '타임아웃 (ms, 0=미설정)',
+      baseErrorRatePct: '기저 오류율 (%)',
+      monthlyCostUsd: '인스턴스당 월 비용 ($)',
+      trafficSection: '트래픽 프로파일',
+      trafficRps: '기준 트래픽 (RPS)',
+      trafficPattern: '패턴',
+      cacheSection: '캐시 설정',
+      cacheHitRatePct: '캐시 적중률 (%)',
+      cacheWarmupSec: 'Flush 회복 상수 (초)',
+      resilienceSection: '복원력 · 서킷브레이커',
+      maxRetries: '최대 재시도 횟수',
+      circuitBreaker: '서킷 브레이커 활성화',
+      cbErrorThresholdPct: '차단 오류율 임계치 (%)',
+      cbOpenDurationMs: 'OPEN 유지시간 (ms)',
+      llmSection: 'LLM 추론 · 토큰 한도',
+      ttftMs: 'TTFT (첫 토큰 지연 ms)',
+      tpotMs: 'TPOT (토큰당 지연 ms)',
+      avgInputTokens: '평균 입력 토큰',
+      avgOutputTokens: '평균 출력 토큰',
+      rpmLimit: 'RPM 한도 (요청/분)',
+      tpmLimit: 'TPM 한도 (토큰/분)',
+      inputCostPer1M: '입력 단가 ($ / 1M tok)',
+      outputCostPer1M: '출력 단가 ($ / 1M tok)',
+      agentSection: '에이전트 증폭',
+      agentStepMultiplier: '요청당 평균 스텝 배수 (×)',
+      edgeLabel: '라벨',
+      edgeMode: '통신 모드',
+      edgeModeSync: '동기 (Sync)',
+      edgeModeAsync: '비동기 (Async)',
+      edgeWeight: '라우팅 가중치',
+      edgeLatencyMs: '네트워크 지연 (ms)',
+      edgeRetry: '오류 시 재시도 허용',
+      deleteSelected: '선택 삭제',
+      duplicateSelected: '복제 (Ctrl+D)',
+      alignHorizontal: '수평 정렬',
+      alignVertical: '수직 정렬',
+    },
+    toasts: {
+      exported: '.archpulse.json 파일로 저장했습니다.',
+      imported: '아키텍처 문서를 불러왔습니다.',
+      importError: '유효하지 않은 아키텍처 파일입니다',
+      resetDone: '기본 하이브리드 템플릿으로 복원했습니다.',
+      blankCreated: '새 빈 캔버스를 생성했습니다.',
+      duplicated: '선택한 노드를 복제했습니다.',
+    },
+    shortcuts: [
+      { keys: 'Wheel', desc: '커서 중심 확대/축소' },
+      { keys: 'Space + Drag', desc: '무한 캔버스 이동 (팬)' },
+      { keys: 'Port Drag', desc: '노드 간 연결선 생성' },
+      { keys: 'Ctrl+Z / Y', desc: '실행 취소 / 다시 실행' },
+      { keys: 'Ctrl+C / V / D', desc: '복사 / 붙여넣기 / 복제' },
+      { keys: 'F / G', desc: '화면 맞춤 / 격자 스냅' },
+    ],
+  },
+  en: {
+    brandSubtitle: 'Executable Architecture Studio',
+    toolbar: {
+      undo: 'Undo (Ctrl+Z)',
+      redo: 'Redo (Ctrl+Y)',
+      newCanvas: 'Blank',
+      resetStarter: 'Starter',
+      importJson: 'Import JSON',
+      exportJson: 'Export JSON',
+      phaseBadge: 'v0.1 Canvas Core',
+      toggleTheme: 'Toggle Theme',
+      toggleLocale: 'Switch Language (KO/EN)',
+    },
+    palette: {
+      title: 'Node Catalog',
+      searchPlaceholder: 'Search nodes (LLM, Redis, DB)...',
+      dragHint: 'Drag onto canvas or click to add',
+      noMatches: 'No matching nodes found.',
+      categories: {
+        ingress: 'Ingress & Traffic',
+        compute: 'Compute & Services',
+        data: 'Data & Messaging',
+        ai: 'AI / LLM Infra',
+        external: 'External',
+      },
+    },
+    canvas: {
+      fitToView: 'Fit to View (F)',
+      zoomIn: 'Zoom In',
+      zoomOut: 'Zoom Out',
+      resetZoom: '100%',
+      gridSnap: 'Grid Snap (G)',
+      nodesCount: 'Nodes',
+      edgesCount: 'Edges',
+      emptyTitle: 'Architecture canvas is empty',
+      emptySubtitle: 'Drag or click nodes from the left catalog to begin designing.',
+      dropJsonHint: 'Drop an .archpulse.json file here to import',
+    },
+    inspector: {
+      overviewTitle: 'Architecture Overview',
+      docName: 'Document Name',
+      docDescription: 'Description',
+      simSeed: 'Deterministic Seed',
+      summaryStats: 'Topology Summary',
+      estBaseInfra: 'Est. Base Infra / mo',
+      shortcutsTitle: 'Key Shortcuts',
+      nodeTitle: 'Node Properties',
+      edgeTitle: 'Edge Properties',
+      multiSelectTitle: 'Multi-Selection',
+      label: 'Label',
+      notes: 'Design Notes',
+      instances: 'Instances',
+      capacityRps: 'Capacity / Instance (RPS)',
+      baseLatencyMs: 'Base Latency (ms)',
+      maxQueueSize: 'Max Queue Capacity',
+      timeoutMs: 'Timeout (ms, 0=none)',
+      baseErrorRatePct: 'Base Error Rate (%)',
+      monthlyCostUsd: 'Monthly Cost / Inst ($)',
+      trafficSection: 'Traffic Profile',
+      trafficRps: 'Base Traffic (RPS)',
+      trafficPattern: 'Pattern',
+      cacheSection: 'Cache Settings',
+      cacheHitRatePct: 'Cache Hit Rate (%)',
+      cacheWarmupSec: 'Flush Warmup Tau (s)',
+      resilienceSection: 'Resilience & Circuit Breaker',
+      maxRetries: 'Max Retries',
+      circuitBreaker: 'Enable Circuit Breaker',
+      cbErrorThresholdPct: 'Trip Error Threshold (%)',
+      cbOpenDurationMs: 'Open Duration (ms)',
+      llmSection: 'LLM Inference & Quotas',
+      ttftMs: 'TTFT (ms)',
+      tpotMs: 'TPOT (ms/token)',
+      avgInputTokens: 'Avg Input Tokens',
+      avgOutputTokens: 'Avg Output Tokens',
+      rpmLimit: 'RPM Limit (req/min)',
+      tpmLimit: 'TPM Limit (tok/min)',
+      inputCostPer1M: 'Input Price ($ / 1M)',
+      outputCostPer1M: 'Output Price ($ / 1M)',
+      agentSection: 'Agent Amplification',
+      agentStepMultiplier: 'Avg Steps / Request (×)',
+      edgeLabel: 'Label',
+      edgeMode: 'Delivery Mode',
+      edgeModeSync: 'Synchronous',
+      edgeModeAsync: 'Asynchronous',
+      edgeWeight: 'Routing Weight',
+      edgeLatencyMs: 'Network Latency (ms)',
+      edgeRetry: 'Retry on Error',
+      deleteSelected: 'Delete Selected',
+      duplicateSelected: 'Duplicate (Ctrl+D)',
+      alignHorizontal: 'Align Horizontal',
+      alignVertical: 'Align Vertical',
+    },
+    toasts: {
+      exported: 'Exported .archpulse.json file.',
+      imported: 'Loaded architecture document.',
+      importError: 'Invalid architecture document',
+      resetDone: 'Restored starter hybrid blueprint.',
+      blankCreated: 'Created a fresh blank canvas.',
+      duplicated: 'Duplicated selected nodes.',
+    },
+    shortcuts: [
+      { keys: 'Wheel', desc: 'Cursor-anchored zoom' },
+      { keys: 'Space + Drag', desc: 'Pan infinite canvas' },
+      { keys: 'Port Drag', desc: 'Connect nodes with edge' },
+      { keys: 'Ctrl+Z / Y', desc: 'Undo / Redo' },
+      { keys: 'Ctrl+C / V / D', desc: 'Copy / Paste / Duplicate' },
+      { keys: 'F / G', desc: 'Fit view / Toggle grid snap' },
+    ],
+  },
+};

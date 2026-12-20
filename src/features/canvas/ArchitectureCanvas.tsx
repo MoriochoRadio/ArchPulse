@@ -1,0 +1,577 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Grid3X3, Maximize2, Minus, Plus } from 'lucide-react';
+import {
+  renderArchitectureCanvas,
+  type DraftConnectionState,
+} from '../../canvas/GraphRenderer';
+import {
+  minimapPointToWorld,
+  renderMinimap,
+  type MinimapProjection,
+} from '../../canvas/MinimapRenderer';
+import {
+  getNodesInWorldRect,
+  hitTestEdge,
+  hitTestNode,
+  hitTestPort,
+  normalizeRect,
+  screenToWorld,
+  snapPointToGrid,
+  type PortHit,
+  type Rect,
+} from '../../canvas/viewport';
+import { cloneGraph, NODE_HEIGHT, NODE_WIDTH, type ArchGraph, type NodeKind, type Point } from '../../core';
+import { TRANSLATIONS } from '../../i18n/translations';
+import { useWorkspaceStore } from '../../store/workspaceStore';
+
+type InteractionMode =
+  | { kind: 'idle' }
+  | { kind: 'panning'; lastScreen: Point }
+  | {
+      kind: 'dragging-nodes';
+      startWorld: Point;
+      beforeGraph: ArchGraph;
+      initialPositions: Map<string, Point>;
+      hasMoved: boolean;
+    }
+  | { kind: 'connecting'; sourceNodeId: string }
+  | { kind: 'marquee'; startWorld: Point; currentWorld: Point };
+
+const MINIMAP_W = 196;
+const MINIMAP_H = 122;
+
+export const ArchitectureCanvas: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const minimapRef = useRef<HTMLCanvasElement>(null);
+  const minimapProjRef = useRef<MinimapProjection | null>(null);
+  const minimapDraggingRef = useRef(false);
+  const interactionRef = useRef<InteractionMode>({ kind: 'idle' });
+  const spacePressedRef = useRef(false);
+  const didInitialFitRef = useRef(false);
+
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const [hoveredPort, setHoveredPort] = useState<PortHit | null>(null);
+  const [draftConnection, setDraftConnection] = useState<DraftConnectionState | null>(null);
+  const [marqueeRect, setMarqueeRect] = useState<Rect | null>(null);
+  const [isPanningVisual, setIsPanningVisual] = useState(false);
+  const [isFileDragOver, setIsFileDragOver] = useState(false);
+
+  const document = useWorkspaceStore((s) => s.document);
+  const camera = useWorkspaceStore((s) => s.camera);
+  const theme = useWorkspaceStore((s) => s.theme);
+  const locale = useWorkspaceStore((s) => s.locale);
+  const snapToGrid = useWorkspaceStore((s) => s.snapToGrid);
+  const selectedNodeIds = useWorkspaceStore((s) => s.selectedNodeIds);
+  const selectedEdgeId = useWorkspaceStore((s) => s.selectedEdgeId);
+  const viewportSize = useWorkspaceStore((s) => s.viewportSize);
+
+  const setViewportSize = useWorkspaceStore((s) => s.setViewportSize);
+  const setCamera = useWorkspaceStore((s) => s.setCamera);
+  const panBy = useWorkspaceStore((s) => s.panBy);
+  const zoomAtPoint = useWorkspaceStore((s) => s.zoomAtPoint);
+  const zoomByFactor = useWorkspaceStore((s) => s.zoomByFactor);
+  const resetZoom = useWorkspaceStore((s) => s.resetZoom);
+  const fitToView = useWorkspaceStore((s) => s.fitToView);
+  const toggleSnapToGrid = useWorkspaceStore((s) => s.toggleSnapToGrid);
+  const setSelectedNodes = useWorkspaceStore((s) => s.setSelectedNodes);
+  const toggleSelectNode = useWorkspaceStore((s) => s.toggleSelectNode);
+  const setSelectedEdge = useWorkspaceStore((s) => s.setSelectedEdge);
+  const clearSelection = useWorkspaceStore((s) => s.clearSelection);
+  const previewMoveNodes = useWorkspaceStore((s) => s.previewMoveNodes);
+  const commitDragTransaction = useWorkspaceStore((s) => s.commitDragTransaction);
+  const connectNodes = useWorkspaceStore((s) => s.connectNodes);
+  const addNodeAt = useWorkspaceStore((s) => s.addNodeAt);
+  const importJsonString = useWorkspaceStore((s) => s.importJsonString);
+
+  const t = TRANSLATIONS[locale];
+
+  // Track Spacebar for Figma-style canvas panning
+  useEffect(() => {
+    const isEditable = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !isEditable(e.target)) {
+        spacePressedRef.current = true;
+        setIsPanningVisual(true);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        spacePressedRef.current = false;
+        setIsPanningVisual(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
+  // Track container dimensions & initial fit-to-view
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) {
+        setViewportSize(Math.floor(width), Math.floor(height));
+        if (!didInitialFitRef.current) {
+          didInitialFitRef.current = true;
+          useWorkspaceStore.getState().fitToView();
+        }
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [setViewportSize]);
+
+  // Render main canvas + minimap whenever visual state changes
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || viewportSize.width <= 0 || viewportSize.height <= 0) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const targetW = Math.floor(viewportSize.width * dpr);
+    const targetH = Math.floor(viewportSize.height * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const selectedSet = new Set(selectedNodeIds);
+    renderArchitectureCanvas(ctx, {
+      graph: document.graph,
+      camera,
+      width: viewportSize.width,
+      height: viewportSize.height,
+      theme,
+      selectedNodeIds: selectedSet,
+      selectedEdgeId,
+      hoveredNodeId,
+      hoveredEdgeId,
+      hoveredPort,
+      draftConnection,
+      marqueeWorldRect: marqueeRect,
+    });
+
+    // Render minimap
+    const mmCanvas = minimapRef.current;
+    if (mmCanvas) {
+      const mmW = Math.floor(MINIMAP_W * dpr);
+      const mmH = Math.floor(MINIMAP_H * dpr);
+      if (mmCanvas.width !== mmW || mmCanvas.height !== mmH) {
+        mmCanvas.width = mmW;
+        mmCanvas.height = mmH;
+      }
+      const mmCtx = mmCanvas.getContext('2d');
+      if (mmCtx) {
+        mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        minimapProjRef.current = renderMinimap(
+          mmCtx,
+          document.graph,
+          camera,
+          viewportSize.width,
+          viewportSize.height,
+          MINIMAP_W,
+          MINIMAP_H,
+          theme,
+          selectedSet,
+        );
+      }
+    }
+  }, [
+    document.graph,
+    camera,
+    viewportSize,
+    theme,
+    selectedNodeIds,
+    selectedEdgeId,
+    hoveredNodeId,
+    hoveredEdgeId,
+    hoveredPort,
+    draftConnection,
+    marqueeRect,
+  ]);
+
+  const getLocalPoint = (e: React.MouseEvent | React.WheelEvent | React.DragEvent): Point => {
+    const rect = canvasRef.current!.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
+    const pt = getLocalPoint(e);
+    const zoomFactor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    zoomAtPoint(pt, camera.zoom * zoomFactor);
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const screenPt = getLocalPoint(e);
+    const worldPt = screenToWorld(screenPt, camera);
+
+    // Middle mouse or Space + left click => pan
+    if (e.button === 1 || (e.button === 0 && (spacePressedRef.current || e.altKey))) {
+      e.preventDefault();
+      interactionRef.current = { kind: 'panning', lastScreen: screenPt };
+      setIsPanningVisual(true);
+      return;
+    }
+
+    if (e.button !== 0) return;
+
+    // 1. Check port hit first (start edge connection from output port)
+    const portHit = hitTestPort(worldPt, document.graph.nodes, 13 / camera.zoom);
+    if (portHit && portHit.port === 'out') {
+      interactionRef.current = { kind: 'connecting', sourceNodeId: portHit.nodeId };
+      setDraftConnection({
+        sourceNodeId: portHit.nodeId,
+        cursorWorld: worldPt,
+        snapTargetNodeId: null,
+      });
+      return;
+    }
+
+    // 2. Check node hit
+    const nodeHit = hitTestNode(worldPt, document.graph.nodes);
+    if (nodeHit) {
+      let activeSelection = selectedNodeIds;
+      if (e.shiftKey) {
+        toggleSelectNode(nodeHit.id);
+        activeSelection = useWorkspaceStore.getState().selectedNodeIds;
+      } else if (!selectedNodeIds.includes(nodeHit.id)) {
+        setSelectedNodes([nodeHit.id]);
+        activeSelection = [nodeHit.id];
+      }
+
+      const initialPositions = new Map<string, Point>();
+      for (const n of document.graph.nodes) {
+        if (activeSelection.includes(n.id)) {
+          initialPositions.set(n.id, { ...n.position });
+        }
+      }
+
+      interactionRef.current = {
+        kind: 'dragging-nodes',
+        startWorld: worldPt,
+        beforeGraph: cloneGraph(document.graph),
+        initialPositions,
+        hasMoved: false,
+      };
+      return;
+    }
+
+    // 3. Check edge hit
+    const edgeHit = hitTestEdge(worldPt, document.graph, 10 / camera.zoom);
+    if (edgeHit) {
+      setSelectedEdge(edgeHit.id);
+      return;
+    }
+
+    // 4. Empty space -> Marquee selection box
+    if (!e.shiftKey) {
+      clearSelection();
+    }
+    interactionRef.current = { kind: 'marquee', startWorld: worldPt, currentWorld: worldPt };
+    setMarqueeRect({ x: worldPt.x, y: worldPt.y, width: 0, height: 0 });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const screenPt = getLocalPoint(e);
+    const worldPt = screenToWorld(screenPt, camera);
+    const mode = interactionRef.current;
+
+    if (mode.kind === 'panning') {
+      panBy(screenPt.x - mode.lastScreen.x, screenPt.y - mode.lastScreen.y);
+      mode.lastScreen = screenPt;
+      return;
+    }
+
+    if (mode.kind === 'dragging-nodes') {
+      const dx = worldPt.x - mode.startWorld.x;
+      const dy = worldPt.y - mode.startWorld.y;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        mode.hasMoved = true;
+      }
+      const moves: Array<{ id: string; to: Point }> = [];
+      mode.initialPositions.forEach((origin, id) => {
+        moves.push({
+          id,
+          to: snapPointToGrid({ x: origin.x + dx, y: origin.y + dy }, snapToGrid),
+        });
+      });
+      previewMoveNodes(moves);
+      return;
+    }
+
+    if (mode.kind === 'connecting') {
+      const portHit = hitTestPort(worldPt, document.graph.nodes, 20 / camera.zoom);
+      let snapTarget: string | null = null;
+      if (portHit && portHit.nodeId !== mode.sourceNodeId) {
+        const targetNode = document.graph.nodes.find((n) => n.id === portHit.nodeId);
+        if (targetNode && targetNode.kind !== 'traffic-source') {
+          snapTarget = portHit.nodeId;
+        }
+      } else {
+        const nodeHit = hitTestNode(worldPt, document.graph.nodes);
+        if (nodeHit && nodeHit.id !== mode.sourceNodeId && nodeHit.kind !== 'traffic-source') {
+          snapTarget = nodeHit.id;
+        }
+      }
+      setDraftConnection({
+        sourceNodeId: mode.sourceNodeId,
+        cursorWorld: worldPt,
+        snapTargetNodeId: snapTarget,
+      });
+      return;
+    }
+
+    if (mode.kind === 'marquee') {
+      mode.currentWorld = worldPt;
+      const rect = normalizeRect(mode.startWorld, worldPt);
+      setMarqueeRect(rect);
+      setSelectedNodes(getNodesInWorldRect(rect, document.graph.nodes));
+      return;
+    }
+
+    // Idle hover detection
+    const portHit = hitTestPort(worldPt, document.graph.nodes, 13 / camera.zoom);
+    setHoveredPort(portHit);
+    if (portHit) {
+      setHoveredNodeId(portHit.nodeId);
+      setHoveredEdgeId(null);
+      return;
+    }
+    const nodeHit = hitTestNode(worldPt, document.graph.nodes);
+    setHoveredNodeId(nodeHit ? nodeHit.id : null);
+    if (nodeHit) {
+      setHoveredEdgeId(null);
+      return;
+    }
+    const edgeHit = hitTestEdge(worldPt, document.graph, 10 / camera.zoom);
+    setHoveredEdgeId(edgeHit ? edgeHit.id : null);
+  };
+
+  const finishInteraction = () => {
+    const mode = interactionRef.current;
+    if (mode.kind === 'dragging-nodes' && mode.hasMoved) {
+      commitDragTransaction(mode.beforeGraph, 'move-nodes');
+    } else if (mode.kind === 'connecting' && draftConnection?.snapTargetNodeId) {
+      connectNodes(mode.sourceNodeId, draftConnection.snapTargetNodeId);
+    }
+
+    interactionRef.current = { kind: 'idle' };
+    setDraftConnection(null);
+    setMarqueeRect(null);
+    if (!spacePressedRef.current) {
+      setIsPanningVisual(false);
+    }
+  };
+
+  // Drag & Drop from Node Palette OR local .archpulse.json file
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (e.dataTransfer.types.includes('Files')) {
+      e.dataTransfer.dropEffect = 'copy';
+      setIsFileDragOver(true);
+    } else {
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  };
+
+  const handleDragLeave = () => setIsFileDragOver(false);
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsFileDragOver(false);
+
+    // File drop (.archpulse.json)
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      file.text().then((text) => importJsonString(text));
+      return;
+    }
+
+    // Palette node drop
+    const nodeKind = e.dataTransfer.getData('application/x-archpulse-node') as NodeKind;
+    if (!nodeKind || !canvasRef.current) return;
+    const screenPt = getLocalPoint(e);
+    const worldPt = screenToWorld(screenPt, camera);
+    addNodeAt(nodeKind, {
+      x: worldPt.x - NODE_WIDTH / 2,
+      y: worldPt.y - NODE_HEIGHT / 2,
+    });
+  };
+
+  // Minimap click/drag pan handler
+  const panCameraToMinimapEvent = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const proj = minimapProjRef.current;
+    const el = minimapRef.current;
+    if (!proj || !el) return;
+    const rect = el.getBoundingClientRect();
+    const worldTarget = minimapPointToWorld(
+      { x: e.clientX - rect.left, y: e.clientY - rect.top },
+      proj,
+    );
+    setCamera({
+      ...camera,
+      x: viewportSize.width / 2 - worldTarget.x * camera.zoom,
+      y: viewportSize.height / 2 - worldTarget.y * camera.zoom,
+    });
+  };
+
+  const cursorClass = isPanningVisual
+    ? 'cursor-grab active:cursor-grabbing'
+    : hoveredPort?.port === 'out' || draftConnection
+      ? 'cursor-crosshair'
+      : hoveredNodeId || hoveredEdgeId
+        ? 'cursor-pointer'
+        : 'cursor-default';
+
+  const isDark = theme === 'dark';
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative flex-1 h-full overflow-hidden select-none"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      <canvas
+        ref={canvasRef}
+        className={`block w-full h-full ${cursorClass}`}
+        onWheel={handleWheel}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={finishInteraction}
+        onMouseLeave={finishInteraction}
+        onContextMenu={(e) => e.preventDefault()}
+      />
+
+      {/* Empty canvas onboarding overlay */}
+      {document.graph.nodes.length === 0 && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div
+            className={`rounded-2xl border px-7 py-6 text-center backdrop-blur-md ${
+              isDark
+                ? 'border-slate-800/80 bg-slate-900/75 text-slate-200'
+                : 'border-slate-200 bg-white/85 text-slate-800'
+            }`}
+          >
+            <p className="text-base font-semibold">{t.canvas.emptyTitle}</p>
+            <p className="mt-1.5 text-xs text-slate-400">{t.canvas.emptySubtitle}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Drag-and-drop JSON overlay */}
+      {isFileDragOver && (
+        <div className="pointer-events-none absolute inset-4 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-cyan-400 bg-cyan-500/10 backdrop-blur-xs">
+          <span className="rounded-lg bg-slate-950/90 px-4 py-2 text-sm font-medium text-cyan-300 shadow-lg">
+            {t.canvas.dropJsonHint}
+          </span>
+        </div>
+      )}
+
+      {/* Bottom-left Telemetry & Zoom HUD */}
+      <div
+        className={`absolute bottom-4 left-4 z-10 flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 shadow-lg backdrop-blur-md ${
+          isDark
+            ? 'border-slate-800 bg-slate-900/85 text-slate-200'
+            : 'border-slate-200 bg-white/90 text-slate-700'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => zoomByFactor(1 / 1.18)}
+          title={t.canvas.zoomOut}
+          className="rounded-lg p-1.5 hover:bg-slate-500/15 transition-colors"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={resetZoom}
+          title={t.canvas.resetZoom}
+          className="font-mono-num min-w-[46px] rounded-lg px-1.5 py-1 text-center text-xs font-medium hover:bg-slate-500/15"
+        >
+          {Math.round(camera.zoom * 100)}%
+        </button>
+        <button
+          type="button"
+          onClick={() => zoomByFactor(1.18)}
+          title={t.canvas.zoomIn}
+          className="rounded-lg p-1.5 hover:bg-slate-500/15 transition-colors"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+        <div className={`mx-1 h-4 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
+        <button
+          type="button"
+          onClick={fitToView}
+          title={t.canvas.fitToView}
+          className="rounded-lg p-1.5 hover:bg-slate-500/15 transition-colors"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={toggleSnapToGrid}
+          title={t.canvas.gridSnap}
+          className={`rounded-lg p-1.5 transition-colors ${
+            snapToGrid
+              ? 'bg-cyan-500/20 text-cyan-400'
+              : 'hover:bg-slate-500/15 text-slate-400'
+          }`}
+        >
+          <Grid3X3 className="h-3.5 w-3.5" />
+        </button>
+        <div className={`mx-1 h-4 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
+        <span className="font-mono-num px-1 text-[11px] text-slate-400">
+          {document.graph.nodes.length} {t.canvas.nodesCount} · {document.graph.edges.length}{' '}
+          {t.canvas.edgesCount}
+        </span>
+      </div>
+
+      {/* Bottom-right Interactive Minimap */}
+      <div
+        className={`absolute bottom-4 right-4 z-10 overflow-hidden rounded-xl border shadow-xl ${
+          isDark ? 'border-slate-800 bg-slate-950/90' : 'border-slate-200 bg-white/90'
+        }`}
+        style={{ width: MINIMAP_W, height: MINIMAP_H }}
+      >
+        <canvas
+          ref={minimapRef}
+          className="block w-full h-full cursor-crosshair"
+          onMouseDown={(e) => {
+            minimapDraggingRef.current = true;
+            panCameraToMinimapEvent(e);
+          }}
+          onMouseMove={(e) => {
+            if (minimapDraggingRef.current) panCameraToMinimapEvent(e);
+          }}
+          onMouseUp={() => {
+            minimapDraggingRef.current = false;
+          }}
+          onMouseLeave={() => {
+            minimapDraggingRef.current = false;
+          }}
+        />
+      </div>
+    </div>
+  );
+};
