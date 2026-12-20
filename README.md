@@ -29,7 +29,7 @@ ArchPulse는 체계적인 소프트웨어 공학 방법론(하이브리드 SDLC:
 | [00. 프로젝트 헌장 & SDLC/형상관리 계획서](docs/00-project-charter-and-sdlc.md) | 비전, 스코프, 하이브리드 개발 프로세스, Git 전략, DoD |
 | [01. 요구사항 명세서 (PRD / SRS) & RTM](docs/01-prd-srs.md) | 기능(FR)·비기능(NFR) 요구사항, 우선순위(MoSCoW), 추적 매트릭스 |
 | [02. 시스템 아키텍처 설계서 (C4 Model)](docs/02-system-architecture.md) | C4 다이어그램, 계층 격리 원칙, 디렉터리 구조, 렌더링·상태 설계 |
-| [03. 도메인 모델 & 시뮬레이션 수학 명세서](docs/03-domain-and-simulation-spec.md) | 16종 노드 카탈로그, 결정론적 큐잉·서킷브레이커·LLM 비용 수식, 12대 린터 규칙 |
+| [03. 도메인 모델 & 시뮬레이션 수학 명세서](docs/03-domain-and-simulation-spec.md) | 17종 노드 카탈로그, 결정론적 큐잉·서킷브레이커·LLM 비용 수식, 12대 린터 규칙 |
 | [04. UI/UX 설계서 & 비주얼 디자인 시스템](docs/04-ui-ux-and-visual-spec.md) | Precision Telemetry 다크 스튜디오 UI, 레이아웃, 단축키, 프리셋 6종 |
 | [05. 테스트 전략 & 품질 보증(QA) 계획서](docs/05-test-and-quality-plan.md) | 단위·통합·UI 검증 전략, 커버리지 기준, CI/CD 파이프라인 |
 | [ADR (Architecture Decision Records)](docs/adr/) | 주요 기술 결정 근거 4건 (Canvas, 결정론적 엔진, 로컬 퍼스트, 상태/커맨드) |
