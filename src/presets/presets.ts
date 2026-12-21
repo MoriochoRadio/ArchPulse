@@ -12,6 +12,8 @@ export interface PresetDefinition {
   title: { ko: string; en: string };
   summary: { ko: string; en: string };
   build: (locale: 'ko' | 'en') => ArchDocument;
+  /** Optional Variant B graph for direct A/B Race comparison presets */
+  buildRaceVariantB?: (locale: 'ko' | 'en') => ArchDocument;
 }
 
 export const BUILTIN_PRESETS: readonly PresetDefinition[] = [
@@ -281,6 +283,238 @@ export const BUILTIN_PRESETS: readonly PresetDefinition[] = [
             createEdge(src.id, gw.id, { id: 'pc-e1', networkLatencyMs: 6 }),
             createEdge(gw.id, api.id, { id: 'pc-e2', networkLatencyMs: 2 }),
             createEdge(api.id, ext.id, { id: 'pc-e3', label: 'Charge', networkLatencyMs: 25, retryOnError: true }),
+          ],
+        },
+      };
+    },
+  },
+  {
+    id: 'ai-rag-agent',
+    tag: 'AI RAG',
+    title: { ko: '프로덕션 RAG & AI 에이전트', en: 'Production RAG & AI Agent' },
+    summary: {
+      ko: 'Agent Orchestrator(×3 스텝) → Vector DB + Semantic Cache + LLM Gateway의 TTFT·429·토큰 비용 분석',
+      en: 'Agent Orchestrator (3x steps) fanning into Vector DB, Semantic Cache, and LLM Gateway',
+    },
+    build: (locale) => {
+      const now = new Date().toISOString();
+      const src = createNodeFromCatalog('traffic-source', { x: 48, y: 192 }, {
+        id: 'pa-src',
+        label: locale === 'ko' ? 'AI 어시스턴트 질의' : 'AI Assistant Queries',
+        configOverrides: { trafficRps: 14, trafficPattern: 'wave' },
+      });
+      const gw = createNodeFromCatalog('api-gateway', { x: 336, y: 192 }, {
+        id: 'pa-gw',
+        locale,
+        configOverrides: { timeoutMs: 18000 },
+      });
+      const agent = createNodeFromCatalog('agent-orchestrator', { x: 624, y: 192 }, {
+        id: 'pa-agent',
+        locale,
+        configOverrides: {
+          instances: 2,
+          agentStepMultiplier: 3,
+          timeoutMs: 16000,
+          circuitBreaker: {
+            enabled: true,
+            errorRateThreshold: 0.45,
+            minRpsToTrip: 4,
+            openDurationMs: 5000,
+            halfOpenProbeRatio: 0.15,
+          },
+        },
+      });
+      const vec = createNodeFromCatalog('vector-db', { x: 960, y: 72 }, {
+        id: 'pa-vec',
+        locale,
+        configOverrides: { instances: 2 },
+      });
+      const scache = createNodeFromCatalog('semantic-cache', { x: 960, y: 312 }, {
+        id: 'pa-scache',
+        locale,
+        configOverrides: { cacheHitRate: 0.42 },
+      });
+      const llm = createNodeFromCatalog('llm-gateway', { x: 1272, y: 312 }, {
+        id: 'pa-llm',
+        locale,
+        configOverrides: {
+          instances: 2,
+          capacityPerInstanceRps: 35,
+          llm: {
+            ttftMs: 260,
+            tpotMs: 5,
+            avgInputTokens: 1800,
+            avgOutputTokens: 320,
+            rpmLimit: 2400,
+            tpmLimit: 4500000,
+            inputCostPer1M: 1.25,
+            outputCostPer1M: 5.0,
+          },
+        },
+      });
+
+      return {
+        schemaVersion: ARCH_SCHEMA_VERSION,
+        id: 'preset-ai-rag-agent',
+        name: locale === 'ko' ? '프로덕션 RAG & AI 에이전트' : 'Production RAG & AI Agent',
+        description:
+          locale === 'ko'
+            ? '3스텝 멀티턴 에이전트가 Vector DB 검색과 Semantic Cache + LLM 추론을 오케스트레이션합니다'
+            : '3-step AI agent orchestrating Vector DB retrieval alongside Semantic Cache and LLM Gateway',
+        seed: 2026,
+        createdAt: now,
+        updatedAt: now,
+        graph: {
+          nodes: [src, gw, agent, vec, scache, llm],
+          edges: [
+            createEdge(src.id, gw.id, { id: 'pa-e1', networkLatencyMs: 6 }),
+            createEdge(gw.id, agent.id, { id: 'pa-e2', networkLatencyMs: 3 }),
+            createEdge(agent.id, vec.id, { id: 'pa-e3', weight: 0.35, label: 'RAG Top-K', networkLatencyMs: 4 }),
+            createEdge(agent.id, scache.id, { id: 'pa-e4', weight: 0.65, label: 'LLM Calls', networkLatencyMs: 3 }),
+            createEdge(scache.id, llm.id, { id: 'pa-e5', label: 'Cache Miss', networkLatencyMs: 12 }),
+          ],
+        },
+      };
+    },
+  },
+  {
+    id: 'ab-llm-cache',
+    tag: 'A/B RACE',
+    title: { ko: 'LLM 시맨틱 캐시 A/B 레이스', en: 'LLM Semantic Cache A/B Race' },
+    summary: {
+      ko: 'A안(직접 LLM 호출 · 429 폭주) vs B안(Semantic Cache 55% · 지연/토큰비 절반 절감) 즉시 비교',
+      en: 'Compare Variant A (Direct LLM hitting 429) vs Variant B (Semantic Cache cutting P99 & token cost)',
+    },
+    build: (locale) => {
+      const now = new Date().toISOString();
+      const src = createNodeFromCatalog('traffic-source', { x: 48, y: 192 }, {
+        id: 'ab-src',
+        label: locale === 'ko' ? '챗봇 요청' : 'Chatbot Traffic',
+        configOverrides: { trafficRps: 42, trafficPattern: 'constant' },
+      });
+      const gw = createNodeFromCatalog('api-gateway', { x: 324, y: 192 }, {
+        id: 'ab-gw',
+        locale,
+        configOverrides: { timeoutMs: 8000 },
+      });
+      const api = createNodeFromCatalog('api-server', { x: 600, y: 192 }, {
+        id: 'ab-api',
+        locale,
+        configOverrides: { instances: 2, timeoutMs: 7000, maxRetries: 1 },
+      });
+      const llm = createNodeFromCatalog('llm-gateway', { x: 900, y: 192 }, {
+        id: 'ab-llm',
+        locale,
+        configOverrides: {
+          instances: 1,
+          capacityPerInstanceRps: 45,
+          llm: {
+            ttftMs: 300,
+            tpotMs: 6,
+            avgInputTokens: 1400,
+            avgOutputTokens: 300,
+            rpmLimit: 1800, // 30 RPS cap -> 42 RPS triggers 429!
+            tpmLimit: 3200000,
+            inputCostPer1M: 1.5,
+            outputCostPer1M: 6.0,
+          },
+        },
+      });
+
+      return {
+        schemaVersion: ARCH_SCHEMA_VERSION,
+        id: 'preset-ab-llm-cache-a',
+        name: locale === 'ko' ? 'A안: 직접 LLM 호출 (Baseline)' : 'Variant A: Direct LLM (Baseline)',
+        description:
+          locale === 'ko'
+            ? '시맨틱 캐시 없이 모든 요청을 LLM Gateway로 직접 보내 429 제한과 높은 토큰 비용이 발생합니다'
+            : 'All traffic hits LLM Gateway directly without semantic caching, causing 429s and high token spend',
+        seed: 512,
+        createdAt: now,
+        updatedAt: now,
+        graph: {
+          nodes: [src, gw, api, llm],
+          edges: [
+            createEdge(src.id, gw.id, { id: 'aba-e1', networkLatencyMs: 6 }),
+            createEdge(gw.id, api.id, { id: 'aba-e2', networkLatencyMs: 2 }),
+            createEdge(api.id, llm.id, { id: 'aba-e3', label: 'Direct LLM', networkLatencyMs: 12 }),
+          ],
+        },
+      };
+    },
+    buildRaceVariantB: (locale) => {
+      const now = new Date().toISOString();
+      const src = createNodeFromCatalog('traffic-source', { x: 48, y: 192 }, {
+        id: 'abb-src',
+        label: locale === 'ko' ? '챗봇 요청' : 'Chatbot Traffic',
+        configOverrides: { trafficRps: 42, trafficPattern: 'constant' },
+      });
+      const gw = createNodeFromCatalog('api-gateway', { x: 312, y: 192 }, {
+        id: 'abb-gw',
+        locale,
+        configOverrides: { timeoutMs: 8000 },
+      });
+      const api = createNodeFromCatalog('api-server', { x: 576, y: 192 }, {
+        id: 'abb-api',
+        locale,
+        configOverrides: {
+          instances: 2,
+          timeoutMs: 7000,
+          maxRetries: 1,
+          circuitBreaker: {
+            enabled: true,
+            errorRateThreshold: 0.45,
+            minRpsToTrip: 5,
+            openDurationMs: 5000,
+            halfOpenProbeRatio: 0.15,
+          },
+        },
+      });
+      const scache = createNodeFromCatalog('semantic-cache', { x: 840, y: 192 }, {
+        id: 'abb-scache',
+        locale,
+        configOverrides: { instances: 2, cacheHitRate: 0.55 },
+      });
+      const llm = createNodeFromCatalog('llm-gateway', { x: 1116, y: 192 }, {
+        id: 'abb-llm',
+        locale,
+        configOverrides: {
+          instances: 1,
+          capacityPerInstanceRps: 45,
+          llm: {
+            ttftMs: 300,
+            tpotMs: 6,
+            avgInputTokens: 1400,
+            avgOutputTokens: 300,
+            rpmLimit: 1800,
+            tpmLimit: 3200000,
+            inputCostPer1M: 1.5,
+            outputCostPer1M: 6.0,
+          },
+        },
+      });
+
+      return {
+        schemaVersion: ARCH_SCHEMA_VERSION,
+        id: 'preset-ab-llm-cache-b',
+        name:
+          locale === 'ko'
+            ? 'B안: Semantic Cache + CB 최적화'
+            : 'Variant B: Semantic Cache + CB',
+        description:
+          locale === 'ko'
+            ? '55% 시맨틱 캐시가 반복 질의를 18ms에 단축해 LLM 429를 제거하고 월 토큰 비용을 절반 이하로 절감합니다'
+            : '55% semantic cache short-circuits repeated queries in 18ms, eliminating 429s and halving token spend',
+        seed: 512,
+        createdAt: now,
+        updatedAt: now,
+        graph: {
+          nodes: [src, gw, api, scache, llm],
+          edges: [
+            createEdge(src.id, gw.id, { id: 'abb-e1', networkLatencyMs: 6 }),
+            createEdge(gw.id, api.id, { id: 'abb-e2', networkLatencyMs: 2 }),
+            createEdge(api.id, scache.id, { id: 'abb-e3', label: 'Embed Check', networkLatencyMs: 3 }),
+            createEdge(scache.id, llm.id, { id: 'abb-e4', label: '45% Miss', networkLatencyMs: 12 }),
           ],
         },
       };

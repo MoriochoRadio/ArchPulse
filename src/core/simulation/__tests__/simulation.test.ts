@@ -285,8 +285,8 @@ describe('Deterministic Simulation Engine (UT-SIM, IT-CHAOS, UT-METRICS, PERF-00
     expect(win.getPercentiles()).toEqual({ p50: 0, p95: 0, p99: 0 });
   });
 
-  it('UT-PRESET: validates all 5 built-in presets and runs 100 simulation ticks cleanly', () => {
-    expect(BUILTIN_PRESETS.length).toBe(5);
+  it('UT-PRESET: validates all 7 built-in presets and runs 100 simulation ticks cleanly', () => {
+    expect(BUILTIN_PRESETS.length).toBe(7);
     for (const preset of BUILTIN_PRESETS) {
       const docKo = preset.build('ko');
       const docEn = preset.build('en');
