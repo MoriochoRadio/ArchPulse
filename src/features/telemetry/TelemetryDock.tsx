@@ -1,9 +1,20 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Activity, AlertTriangle, ChevronDown, ChevronUp, Terminal } from 'lucide-react';
-import type { SimEventSeverity, TelemetryPoint } from '../../core';
+import { estimateMonthlyCost, type SimEventSeverity, type TelemetryPoint } from '../../core';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { useSimulationStore } from '../../store/simulationStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
+
+function formatCompactMs(ms: number): string {
+  if (ms >= 10000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${Math.round(ms)}ms`;
+}
+
+function formatCompactVal(val: number, unit: string): string {
+  if (unit === 'ms' && val >= 10000) return `${(val / 1000).toFixed(1)}s`;
+  if (val >= 10000) return `${(val / 1000).toFixed(1)}k`;
+  return `${Math.round(val)}`;
+}
 
 interface ChartSeries {
   label: string;
@@ -63,11 +74,11 @@ const LiveLineChart: React.FC<LiveLineChartProps> = ({ title, unit, series, isDa
       <div className="mb-1 flex items-center justify-between gap-2 min-w-0">
         <span className="text-[11px] font-semibold text-slate-300 truncate">{title}</span>
         <span className="font-mono-num text-[10px] text-slate-500 shrink-0 whitespace-nowrap">
-          max {Math.round(ceilMax)}
-          {unit}
+          max {formatCompactVal(ceilMax, unit)}
+          {unit === 'ms' && ceilMax >= 10000 ? '' : unit}
         </span>
       </div>
-      <div className="mb-1 flex items-center gap-2.5 overflow-x-auto">
+      <div className="mb-1 flex items-center gap-2 overflow-x-auto">
         {series.map((s) => {
           const latest = s.values.length > 0 ? s.values[s.values.length - 1]! : 0;
           return (
@@ -77,7 +88,7 @@ const LiveLineChart: React.FC<LiveLineChartProps> = ({ title, unit, series, isDa
               style={{ color: s.color }}
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
-              {s.label} {Math.round(latest)}
+              {s.label} {formatCompactVal(latest, unit)}
             </span>
           );
         })}
@@ -152,6 +163,7 @@ export const TelemetryDock: React.FC = () => {
   const dockExpanded = useSimulationStore((s) => s.dockExpanded);
   const toggleDockExpanded = useSimulationStore((s) => s.toggleDockExpanded);
 
+  const graph = useWorkspaceStore((s) => s.document.graph);
   const locale = useWorkspaceStore((s) => s.locale);
   const theme = useWorkspaceStore((s) => s.theme);
   const setSelectedNodes = useWorkspaceStore((s) => s.setSelectedNodes);
@@ -161,6 +173,11 @@ export const TelemetryDock: React.FC = () => {
   const summary = snapshot.summary;
   const isLive = snapshot.tick > 0;
   const successPct = isLive ? Math.max(0, (1 - summary.errorRate) * 100) : 100;
+  const costReport = useMemo(() => estimateMonthlyCost(graph, snapshot), [graph, snapshot]);
+  const compactEst =
+    costReport.totalMonthlyUsd >= 10000
+      ? `$${(costReport.totalMonthlyUsd / 1000).toFixed(1)}k/mo`
+      : `$${Math.round(costReport.totalMonthlyUsd).toLocaleString()}/mo`;
 
   const recentHistory: TelemetryPoint[] = snapshot.history.slice(-120);
 
@@ -203,7 +220,7 @@ export const TelemetryDock: React.FC = () => {
 
         {/* Live KPI Pills */}
         {isLive ? (
-          <div className="font-mono-num flex items-center gap-3 overflow-x-auto text-[11px] whitespace-nowrap min-w-0">
+          <div className="font-mono-num flex items-center gap-2 overflow-x-auto text-[10.5px] whitespace-nowrap min-w-0">
             <span className="text-slate-400 shrink-0">
               {t.telemetry.ingressRps}:{' '}
               <strong className={isDark ? 'text-slate-100' : 'text-slate-900'}>
@@ -225,9 +242,13 @@ export const TelemetryDock: React.FC = () => {
               </strong>
             </span>
             <span className="text-slate-400 shrink-0">
-              P50 <strong className="text-cyan-400">{Math.round(summary.p50Ms)}ms</strong> · P95{' '}
-              <strong className="text-amber-400">{Math.round(summary.p95Ms)}ms</strong> · P99{' '}
-              <strong className="text-rose-400">{Math.round(summary.p99Ms)}ms</strong>
+              P50 <strong className="text-cyan-400">{formatCompactMs(summary.p50Ms)}</strong> · P95{' '}
+              <strong className="text-amber-400">{formatCompactMs(summary.p95Ms)}</strong> · P99{' '}
+              <strong className="text-rose-400">{formatCompactMs(summary.p99Ms)}</strong>
+            </span>
+            <span className="text-slate-400 shrink-0">
+              {t.telemetry.estMonthly}:{' '}
+              <strong className="text-emerald-400">{compactEst}</strong>
             </span>
             {summary.activeQueueDepth >= 1 && (
               <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300 border border-amber-500/30">

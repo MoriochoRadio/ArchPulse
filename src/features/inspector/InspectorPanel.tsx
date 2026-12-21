@@ -68,7 +68,11 @@ const NumberField: React.FC<NumberFieldProps> = ({
   </label>
 );
 
-export const InspectorPanel: React.FC = () => {
+interface InspectorPanelProps {
+  embedded?: boolean;
+}
+
+export const InspectorPanel: React.FC<InspectorPanelProps> = ({ embedded = false }) => {
   const document = useWorkspaceStore((s) => s.document);
   const selectedNodeIds = useWorkspaceStore((s) => s.selectedNodeIds);
   const selectedEdgeId = useWorkspaceStore((s) => s.selectedEdgeId);
@@ -103,11 +107,13 @@ export const InspectorPanel: React.FC = () => {
     dispatchCommand({ type: 'update-node', id: node.id, patch: { config: patch } });
   };
 
-  const panelClass = `flex h-full w-80 shrink-0 flex-col border-l ${
-    isDark
-      ? 'border-slate-800/90 bg-[#0e1524] text-slate-100'
-      : 'border-slate-200 bg-white text-slate-900'
-  }`;
+  const panelClass = embedded
+    ? 'flex flex-1 min-h-0 flex-col'
+    : `flex h-full w-80 shrink-0 flex-col border-l ${
+        isDark
+          ? 'border-slate-800/90 bg-[#0e1524] text-slate-100'
+          : 'border-slate-200 bg-white text-slate-900'
+      }`;
 
   const inputClass = `w-full rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none transition-colors ${
     isDark
