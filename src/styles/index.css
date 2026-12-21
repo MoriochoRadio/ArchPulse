@@ -2,25 +2,25 @@
 
 @layer base {
   :root {
-    --ap-canvas-bg: #f8fafc;
-    --ap-canvas-dot: #cbd5e1;
+    --ap-canvas-bg: #f6f7f8;
+    --ap-canvas-dot: #d6d9df;
     --ap-panel: #ffffff;
-    --ap-panel-elevated: #f1f5f9;
-    --ap-border: #e2e8f0;
-    --ap-text-primary: #0f172a;
-    --ap-text-secondary: #475569;
-    --ap-text-muted: #64748b;
+    --ap-panel-elevated: #f3f4f6;
+    --ap-border: #e5e7eb;
+    --ap-text-primary: #111318;
+    --ap-text-secondary: #4b5563;
+    --ap-text-muted: #6b7280;
   }
 
   .dark {
-    --ap-canvas-bg: #090d16;
-    --ap-canvas-dot: #1e293b;
-    --ap-panel: #111827;
-    --ap-panel-elevated: #161f31;
-    --ap-border: #243047;
-    --ap-text-primary: #f1f5f9;
-    --ap-text-secondary: #cbd5e1;
-    --ap-text-muted: #94a3b8;
+    --ap-canvas-bg: #0c0d10;
+    --ap-canvas-dot: #23262f;
+    --ap-panel: #131418;
+    --ap-panel-elevated: #1a1c22;
+    --ap-border: rgba(255, 255, 255, 0.08);
+    --ap-text-primary: #eceef2;
+    --ap-text-secondary: #a1a7b5;
+    --ap-text-muted: #6e7482;
   }
 
   html,
@@ -34,6 +34,7 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background-color: var(--ap-canvas-bg);
     color: var(--ap-text-primary);
+    -webkit-font-smoothing: antialiased;
   }
 }
 
@@ -42,18 +43,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom slim scrollbars for Studio panels */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(128, 134, 148, 0.22);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(128, 134, 148, 0.42);
 }

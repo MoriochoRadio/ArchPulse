@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Plus, Search, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Search } from 'lucide-react';
 import {
   CATEGORY_COLORS,
   CATEGORY_ORDER,
@@ -22,6 +22,7 @@ export const NodePalette: React.FC = () => {
 
   const locale = useWorkspaceStore((s) => s.locale);
   const theme = useWorkspaceStore((s) => s.theme);
+  const leftPanelOpen = useWorkspaceStore((s) => s.leftPanelOpen);
   const addNodeAtViewportCenter = useWorkspaceStore((s) => s.addNodeAtViewportCenter);
 
   const t = TRANSLATIONS[locale];
@@ -45,6 +46,8 @@ export const NodePalette: React.FC = () => {
     }).filter((g) => g.items.length > 0);
   }, [query, locale]);
 
+  if (!leftPanelOpen) return null;
+
   const handleDragStart = (e: React.DragEvent<HTMLButtonElement>, kind: NodeKind) => {
     e.dataTransfer.setData('application/x-archpulse-node', kind);
     e.dataTransfer.effectAllowed = 'copy';
@@ -52,42 +55,35 @@ export const NodePalette: React.FC = () => {
 
   return (
     <aside
-      className={`flex h-full w-64 shrink-0 flex-col border-r ${
+      data-tour="node-palette"
+      className={`flex h-full w-56 shrink-0 flex-col border-r ${
         isDark
-          ? 'border-slate-800/90 bg-[#0e1524] text-slate-100'
-          : 'border-slate-200 bg-white text-slate-900'
+          ? 'border-white/[0.08] bg-[#131418] text-neutral-100'
+          : 'border-neutral-200 bg-white text-neutral-900'
       }`}
     >
-      {/* Header + Search */}
-      <div className={`border-b p-3 ${isDark ? 'border-slate-800/80' : 'border-slate-200'}`}>
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            {t.palette.title}
-          </h2>
-          <span className="font-mono-num text-[10px] text-slate-500">17</span>
-        </div>
-
-        <div className="relative mt-2.5">
-          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
+      {/* Search Bar */}
+      <div className={`border-b p-2.5 ${isDark ? 'border-white/[0.07]' : 'border-neutral-200'}`}>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-neutral-500" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.palette.searchPlaceholder}
-            className={`w-full rounded-lg border py-1.5 pl-8 pr-2.5 text-xs focus:outline-none transition-colors ${
+            className={`w-full rounded-md border py-1.5 pl-8 pr-2 text-xs focus:outline-none transition-colors ${
               isDark
-                ? 'border-slate-800 bg-slate-900/90 text-slate-200 placeholder:text-slate-500 focus:border-cyan-500/60'
-                : 'border-slate-200 bg-slate-50 text-slate-800 placeholder:text-slate-400 focus:border-cyan-500'
+                ? 'border-white/[0.08] bg-[#0e0f13] text-neutral-200 placeholder:text-neutral-500 focus:border-white/20'
+                : 'border-neutral-200 bg-neutral-50 text-neutral-800 placeholder:text-neutral-400 focus:border-neutral-400'
             }`}
           />
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">{t.palette.dragHint}</p>
       </div>
 
-      {/* Category List */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-2 space-y-2">
+      {/* Slim Single-Line Categorized Catalog */}
+      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-2.5">
         {grouped.length === 0 ? (
-          <p className="py-8 text-center text-xs text-slate-500">{t.palette.noMatches}</p>
+          <p className="py-8 text-center text-xs text-neutral-500">{t.palette.noMatches}</p>
         ) : (
           grouped.map(({ category, items }) => {
             const isClosed = collapsed[category] && !query.trim();
@@ -100,8 +96,10 @@ export const NodePalette: React.FC = () => {
                   onClick={() =>
                     setCollapsed((prev) => ({ ...prev, [category]: !prev[category] }))
                   }
-                  className={`flex w-full items-center justify-between rounded-md px-1.5 py-1 text-[11px] font-semibold uppercase tracking-wide transition-colors ${
-                    isDark ? 'text-slate-400 hover:bg-slate-800/50' : 'text-slate-500 hover:bg-slate-100'
+                  className={`flex w-full items-center justify-between rounded px-1.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider transition-colors ${
+                    isDark
+                      ? 'text-neutral-500 hover:text-neutral-300'
+                      : 'text-neutral-600 hover:text-neutral-900'
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
@@ -110,20 +108,15 @@ export const NodePalette: React.FC = () => {
                     ) : (
                       <ChevronDown className="h-3 w-3" />
                     )}
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: accent }}
-                    />
                     <span>{t.palette.categories[category]}</span>
-                    {category === 'ai' && (
-                      <Sparkles className="h-3 w-3 text-violet-400" />
-                    )}
                   </span>
-                  <span className="font-mono-num text-[10px] opacity-70">{items.length}</span>
+                  <span className={`font-mono-num text-[10px] ${isDark ? 'opacity-60' : 'opacity-85'}`}>
+                    {items.length}
+                  </span>
                 </button>
 
                 {!isClosed && (
-                  <div className="mt-1 space-y-1">
+                  <div className="mt-0.5 space-y-0.5">
                     {items.map((entry) => (
                       <button
                         key={entry.kind}
@@ -132,31 +125,27 @@ export const NodePalette: React.FC = () => {
                         onDragStart={(e) => handleDragStart(e, entry.kind)}
                         onClick={() => addNodeAtViewportCenter(entry.kind)}
                         title={entry.description[locale]}
-                        className={`group flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-all ${
+                        className={`group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors ${
                           isDark
-                            ? 'border-slate-800/70 bg-slate-900/55 hover:border-slate-700 hover:bg-slate-800/80'
-                            : 'border-slate-200/80 bg-slate-50/70 hover:border-slate-300 hover:bg-slate-100'
+                            ? 'text-neutral-300 hover:bg-white/[0.06] hover:text-white'
+                            : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
                         }`}
                       >
                         <span
-                          className="font-mono-num inline-flex h-6 min-w-[44px] items-center justify-center rounded-md px-1.5 text-[10px] font-semibold shrink-0"
-                          style={{
-                            backgroundColor: `${entry.accentColor}20`,
-                            color: entry.accentColor,
-                            border: `1px solid ${entry.accentColor}50`,
-                          }}
+                          className="h-2 w-2 rounded-full shrink-0"
+                          style={{ backgroundColor: accent }}
+                        />
+                        <span className="truncate flex-1 text-xs font-medium">
+                          {entry.defaultLabel[locale]}
+                        </span>
+                        <span
+                          className={`font-mono-num text-[9.5px] shrink-0 transition-opacity group-hover:hidden ${
+                            isDark ? 'text-neutral-500' : 'text-neutral-600'
+                          }`}
                         >
                           {entry.shortTag}
                         </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-xs font-medium">
-                            {entry.defaultLabel[locale]}
-                          </div>
-                          <div className="truncate text-[10px] text-slate-500">
-                            {entry.description[locale]}
-                          </div>
-                        </div>
-                        <Plus className="h-3.5 w-3.5 shrink-0 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <Plus className="hidden h-3.5 w-3.5 shrink-0 text-neutral-400 group-hover:block" />
                       </button>
                     ))}
                   </div>
@@ -165,6 +154,17 @@ export const NodePalette: React.FC = () => {
             );
           })
         )}
+      </div>
+
+      {/* Subtle footer tip */}
+      <div
+        className={`border-t px-3 py-2 text-[10.5px] ${
+          isDark
+            ? 'border-white/[0.07] text-neutral-500'
+            : 'border-neutral-200 text-neutral-600'
+        }`}
+      >
+        {t.palette.dragHint}
       </div>
     </aside>
   );

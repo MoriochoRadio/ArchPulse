@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Sparkles } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import { lintArchitecture, type LintSeverity } from '../../core';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { useSimulationStore } from '../../store/simulationStore';
@@ -30,10 +30,17 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
 
   const scoreColor =
     report.score >= 85
-      ? 'text-emerald-400'
+      ? isDark
+        ? 'text-emerald-400'
+        : 'text-emerald-700'
       : report.score >= 60
-        ? 'text-amber-400'
-        : 'text-rose-400';
+        ? isDark
+          ? 'text-amber-400'
+          : 'text-amber-700'
+        : isDark
+          ? 'text-rose-400'
+          : 'text-rose-600';
+
   const scoreBarColor =
     report.score >= 85
       ? 'bg-emerald-500'
@@ -42,31 +49,31 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
         : 'bg-rose-500';
 
   const sevIcon = (sev: LintSeverity) => {
-    if (sev === 'error') return <AlertCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />;
-    if (sev === 'warning') return <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />;
-    return <Info className="h-3.5 w-3.5 text-sky-400 shrink-0" />;
+    if (sev === 'error') return <AlertCircle className="h-3.5 w-3.5 text-rose-500 shrink-0 mt-0.5" />;
+    if (sev === 'warning') return <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />;
+    return <Info className="h-3.5 w-3.5 text-blue-500 shrink-0 mt-0.5" />;
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+    <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
       {/* Health Score Card */}
       <div
-        className={`rounded-xl border p-3 ${
-          isDark ? 'border-slate-800 bg-slate-900/80' : 'border-slate-200 bg-slate-50'
+        className={`rounded-lg border p-3 ${
+          isDark ? 'border-white/[0.08] bg-[#0e0f13]' : 'border-neutral-200 bg-neutral-50'
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-[10.5px] font-semibold uppercase tracking-wider text-neutral-500">
             {t.linter.healthScore}
           </span>
-          <span className={`font-mono-num text-xl font-bold ${scoreColor}`}>
+          <span className={`font-mono-num text-lg font-semibold ${scoreColor}`}>
             {report.score}
-            <span className="text-xs font-normal text-slate-500">/100</span>
+            <span className="text-xs font-normal text-neutral-500">/100</span>
           </span>
         </div>
         <div
-          className={`mt-2 h-2 w-full overflow-hidden rounded-full ${
-            isDark ? 'bg-slate-800' : 'bg-slate-200'
+          className={`mt-2 h-1.5 w-full overflow-hidden rounded-full ${
+            isDark ? 'bg-white/[0.08]' : 'bg-neutral-200'
           }`}
         >
           <div
@@ -74,14 +81,14 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
             style={{ width: `${report.score}%` }}
           />
         </div>
-        <div className="font-mono-num mt-2.5 flex items-center justify-between text-[11px]">
-          <span className="text-rose-400">
+        <div className="font-mono-num mt-2 flex items-center justify-between text-[10.5px]">
+          <span className={isDark ? 'text-rose-400' : 'text-rose-600'}>
             {t.linter.errors}: {report.errorCount}
           </span>
-          <span className="text-amber-400">
+          <span className={isDark ? 'text-amber-400' : 'text-amber-700'}>
             {t.linter.warnings}: {report.warningCount}
           </span>
-          <span className="text-sky-400">
+          <span className={isDark ? 'text-neutral-400' : 'text-neutral-600'}>
             {t.linter.infos}: {report.infoCount}
           </span>
         </div>
@@ -94,14 +101,14 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
             key={key}
             type="button"
             onClick={() => setFilter(key)}
-            className={`rounded-lg border py-1 text-[10px] font-semibold uppercase transition-colors ${
+            className={`rounded-md border py-1 text-[10px] font-medium transition-colors ${
               filter === key
                 ? isDark
-                  ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-300'
-                  : 'border-cyan-500 bg-cyan-100 text-cyan-800'
+                  ? 'border-white/[0.2] bg-white/[0.1] text-white'
+                  : 'border-neutral-900 bg-neutral-900 text-white'
                 : isDark
-                  ? 'border-slate-800 bg-slate-900 text-slate-400 hover:bg-slate-800'
-                  : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100'
+                  ? 'border-white/[0.08] bg-[#0e0f13] text-neutral-400 hover:bg-white/[0.05]'
+                  : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-100'
             }`}
           >
             {key === 'all'
@@ -118,33 +125,27 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
       {/* Issue List */}
       {filteredIssues.length === 0 ? (
         <div
-          className={`rounded-xl border p-5 text-center ${
+          className={`rounded-lg border p-5 text-center ${
             isDark
-              ? 'border-emerald-500/25 bg-emerald-500/5 text-emerald-300'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              ? 'border-white/[0.08] bg-[#0e0f13] text-emerald-400'
+              : 'border-neutral-200 bg-neutral-50 text-emerald-700'
           }`}
         >
-          <CheckCircle2 className="mx-auto h-6 w-6 mb-1.5" />
+          <CheckCircle2 className="mx-auto h-5 w-5 mb-1.5" />
           <p className="text-xs font-semibold">{t.linter.allClean}</p>
-          <p className="mt-1 text-[11px] opacity-80">{t.linter.allCleanSub}</p>
+          <p className={`mt-1 text-[11px] ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`}>
+            {t.linter.allCleanSub}
+          </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {filteredIssues.map((issue) => (
             <div
               key={issue.id}
-              className={`rounded-xl border p-3 transition-colors ${
-                issue.severity === 'error'
-                  ? isDark
-                    ? 'border-rose-500/30 bg-rose-950/20'
-                    : 'border-rose-200 bg-rose-50/70'
-                  : issue.severity === 'warning'
-                    ? isDark
-                      ? 'border-amber-500/30 bg-amber-950/15'
-                      : 'border-amber-200 bg-amber-50/70'
-                    : isDark
-                      ? 'border-sky-500/25 bg-slate-900/70'
-                      : 'border-sky-200 bg-sky-50/50'
+              className={`rounded-lg border p-3 transition-colors ${
+                isDark
+                  ? 'border-white/[0.08] bg-[#0e0f13]'
+                  : 'border-neutral-200 bg-neutral-50/70'
               }`}
             >
               <div className="flex items-start gap-2">
@@ -152,8 +153,10 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span
-                      className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                        isDark ? 'bg-slate-800/80 text-slate-200' : 'bg-slate-200 text-slate-800'
+                      className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        isDark
+                          ? 'bg-white/[0.06] text-neutral-300'
+                          : 'bg-neutral-200/80 text-neutral-800'
                       }`}
                     >
                       {issue.ruleId}
@@ -162,11 +165,11 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
                       className={`font-mono-num rounded px-1 py-0.5 text-[9px] font-semibold uppercase ${
                         issue.category === 'dynamic'
                           ? isDark
-                            ? 'bg-violet-500/20 text-violet-300'
-                            : 'bg-violet-100 text-violet-800'
+                            ? 'bg-rose-500/15 text-rose-300'
+                            : 'bg-rose-100 text-rose-700'
                           : isDark
-                            ? 'bg-slate-700/60 text-slate-300'
-                            : 'bg-slate-200/80 text-slate-700'
+                            ? 'bg-white/[0.04] text-neutral-400'
+                            : 'bg-neutral-200/60 text-neutral-600'
                       }`}
                     >
                       {issue.category === 'dynamic' ? 'LIVE' : 'STATIC'}
@@ -175,18 +178,21 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
                   <h4 className="mt-1 text-xs font-semibold leading-snug">
                     {locale === 'ko' ? issue.titleKo : issue.titleEn}
                   </h4>
-                  <p className={`mt-1 text-[11px] leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  <p
+                    className={`mt-1 text-[11px] leading-relaxed ${
+                      isDark ? 'text-neutral-400' : 'text-neutral-600'
+                    }`}
+                  >
                     {locale === 'ko' ? issue.messageKo : issue.messageEn}
                   </p>
                   <div
-                    className={`mt-2 flex items-start gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] ${
+                    className={`mt-2 rounded-md border px-2 py-1.5 text-[10.5px] leading-relaxed ${
                       isDark
-                        ? 'bg-slate-950/60 text-cyan-300'
-                        : 'border border-cyan-200 bg-white text-cyan-900'
+                        ? 'border-white/[0.06] bg-white/[0.03] text-neutral-300'
+                        : 'border-neutral-200 bg-white text-neutral-700'
                     }`}
                   >
-                    <Sparkles className="h-3 w-3 mt-0.5 shrink-0" />
-                    <span>{locale === 'ko' ? issue.remediationKo : issue.remediationEn}</span>
+                    {locale === 'ko' ? issue.remediationKo : issue.remediationEn}
                   </div>
 
                   {issue.nodeIds.length > 0 && (
@@ -194,10 +200,10 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
                       <button
                         type="button"
                         onClick={() => setSelectedNodes(issue.nodeIds)}
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                        className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
                           isDark
-                            ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300 hover:bg-cyan-500/25'
-                            : 'bg-cyan-100 border-cyan-400 text-cyan-900 hover:bg-cyan-200'
+                            ? 'border-white/[0.12] bg-white/[0.05] text-neutral-200 hover:bg-white/[0.1]'
+                            : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
                         }`}
                       >
                         {t.linter.highlightNodes}
@@ -209,10 +215,10 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
                             setSelectedNodes(issue.nodeIds);
                             onJumpToProps();
                           }}
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                          className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
                             isDark
-                              ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
-                              : 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200'
+                              ? 'bg-neutral-100 text-neutral-950 hover:bg-white'
+                              : 'bg-neutral-900 text-white hover:bg-neutral-800'
                           }`}
                         >
                           {t.linter.inspectFix}

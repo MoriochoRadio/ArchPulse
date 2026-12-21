@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Grid3X3, Maximize2, Minus, Plus } from 'lucide-react';
+import {
+  GitCompareArrows,
+  Grid3X3,
+  LayoutTemplate,
+  Maximize2,
+  Minus,
+  Plus,
+  X,
+} from 'lucide-react';
 import {
   renderArchitectureCanvas,
   type DraftConnectionState,
@@ -21,8 +29,17 @@ import {
   type PortHit,
   type Rect,
 } from '../../canvas/viewport';
-import { cloneGraph, NODE_HEIGHT, NODE_WIDTH, type ArchGraph, type NodeKind, type Point } from '../../core';
+import {
+  cloneGraph,
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  type ArchGraph,
+  type NodeKind,
+  type Point,
+} from '../../core';
 import { TRANSLATIONS } from '../../i18n/translations';
+import { useOnboardingStore } from '../../store/onboardingStore';
+import { useRaceStore } from '../../store/raceStore';
 import { getLiveSimulationSnapshot, useSimulationStore } from '../../store/simulationStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
@@ -72,6 +89,19 @@ export const ArchitectureCanvas: React.FC = () => {
   const isRunning = useSimulationStore((s) => s.isRunning);
   const simSpeed = useSimulationStore((s) => s.speed);
   const simTick = useSimulationStore((s) => s.snapshot.tick);
+  const spikeActive = useSimulationStore((s) => s.snapshot.chaos.spikeActive);
+  const playSim = useSimulationStore((s) => s.play);
+  const toggleGlobalSpike = useSimulationStore((s) => s.toggleGlobalSpike);
+
+  const welcomeOpen = useOnboardingStore((s) => s.welcomeOpen);
+  const tourActive = useOnboardingStore((s) => s.tourActive);
+  const hintsDismissed = useOnboardingStore((s) => s.hintsDismissed);
+  const hasTriedSpike = useOnboardingStore((s) => s.hasTriedSpike);
+  const dismissHints = useOnboardingStore((s) => s.dismissHints);
+  const markTriedSpike = useOnboardingStore((s) => s.markTriedSpike);
+
+  const enterRaceMode = useRaceStore((s) => s.enterRaceMode);
+  const playRace = useRaceStore((s) => s.play);
 
   const setViewportSize = useWorkspaceStore((s) => s.setViewportSize);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
@@ -90,6 +120,7 @@ export const ArchitectureCanvas: React.FC = () => {
   const connectNodes = useWorkspaceStore((s) => s.connectNodes);
   const addNodeAt = useWorkspaceStore((s) => s.addNodeAt);
   const importJsonString = useWorkspaceStore((s) => s.importJsonString);
+  const resetToStarter = useWorkspaceStore((s) => s.resetToStarter);
 
   const t = TRANSLATIONS[locale];
 
@@ -485,6 +516,35 @@ export const ArchitectureCanvas: React.FC = () => {
 
   const isDark = theme === 'dark';
 
+  // Contextual floating hint pill (subtle, reactive, dismissible)
+  const showHintPill =
+    !welcomeOpen && !tourActive && !hintsDismissed && document.graph.nodes.length > 0;
+
+  let hintText = t.onboarding.hintIdle;
+  let hintActionLabel: string | null = t.onboarding.hintIdleAction;
+  let hintActionHandler: (() => void) | null = () => playSim();
+
+  if (selectedNodeIds.length === 1) {
+    hintText = t.onboarding.hintNodeSelected;
+    hintActionLabel = null;
+    hintActionHandler = null;
+  } else if (hasTriedSpike || spikeActive) {
+    hintText = t.onboarding.hintAfterSpike;
+    hintActionLabel = t.onboarding.hintAfterSpikeAction;
+    hintActionHandler = () => {
+      enterRaceMode('ab-llm-cache');
+      window.setTimeout(() => playRace(), 100);
+    };
+  } else if (isRunning || simTick > 0) {
+    hintText = t.onboarding.hintRunningHealthy;
+    hintActionLabel = t.onboarding.hintRunningHealthyAction;
+    hintActionHandler = () => {
+      if (!isRunning) playSim();
+      if (!spikeActive) toggleGlobalSpike();
+      markTriedSpike();
+    };
+  }
+
   return (
     <div
       ref={containerRef}
@@ -504,44 +564,124 @@ export const ArchitectureCanvas: React.FC = () => {
         onContextMenu={(e) => e.preventDefault()}
       />
 
-      {/* Empty canvas onboarding overlay */}
-      {document.graph.nodes.length === 0 && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      {/* Contextual Floating Action Hint Pill */}
+      {showHintPill && (
+        <div className="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 max-w-[92%]">
           <div
-            className={`rounded-2xl border px-7 py-6 text-center backdrop-blur-md ${
+            className={`pointer-events-auto flex items-center gap-2.5 rounded-full border px-3 py-1.5 shadow-lg backdrop-blur-md ${
               isDark
-                ? 'border-slate-800/80 bg-slate-900/75 text-slate-200'
-                : 'border-slate-200 bg-white/85 text-slate-800'
+                ? 'border-white/[0.1] bg-[#131418]/92 text-neutral-300'
+                : 'border-neutral-200 bg-white/95 text-neutral-700'
             }`}
           >
-            <p className="text-base font-semibold">{t.canvas.emptyTitle}</p>
-            <p className="mt-1.5 text-xs text-slate-400">{t.canvas.emptySubtitle}</p>
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-500 shrink-0" />
+            <span className="text-[11.5px] font-medium whitespace-nowrap">{hintText}</span>
+            {hintActionLabel && hintActionHandler && (
+              <button
+                type="button"
+                onClick={hintActionHandler}
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                  isDark
+                    ? 'bg-neutral-100 text-neutral-950 hover:bg-white'
+                    : 'bg-neutral-900 text-white hover:bg-neutral-800'
+                }`}
+              >
+                {hintActionLabel}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={dismissHints}
+              aria-label="Dismiss hints"
+              className={`rounded-full p-0.5 transition-colors ${
+                isDark
+                  ? 'text-neutral-500 hover:bg-white/[0.08] hover:text-neutral-200'
+                  : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800'
+              }`}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Empty canvas onboarding overlay with Quick-Start Buttons */}
+      {document.graph.nodes.length === 0 && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+          <div
+            className={`pointer-events-auto rounded-2xl border px-7 py-6 text-center shadow-xl backdrop-blur-md max-w-md ${
+              isDark
+                ? 'border-white/[0.1] bg-[#131418]/92 text-neutral-100'
+                : 'border-neutral-200 bg-white/95 text-neutral-900'
+            }`}
+          >
+            <p className="text-sm font-semibold">{t.canvas.emptyTitle}</p>
+            <p className={`mt-1 text-xs ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`}>
+              {t.canvas.emptySubtitle}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={resetToStarter}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  isDark
+                    ? 'bg-neutral-100 text-neutral-950 hover:bg-white'
+                    : 'bg-neutral-900 text-white hover:bg-neutral-800'
+                }`}
+              >
+                <LayoutTemplate className="h-3.5 w-3.5" />
+                <span>{t.onboarding.emptyLoadStarter}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  enterRaceMode('ab-llm-cache');
+                  window.setTimeout(() => playRace(), 100);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
+                  isDark
+                    ? 'border-white/[0.12] bg-white/[0.04] text-neutral-200 hover:bg-white/[0.08]'
+                    : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50'
+                }`}
+              >
+                <GitCompareArrows className="h-3.5 w-3.5" />
+                <span>{t.onboarding.emptyLoadRace}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Drag-and-drop JSON overlay */}
       {isFileDragOver && (
-        <div className="pointer-events-none absolute inset-4 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-cyan-400 bg-cyan-500/10 backdrop-blur-xs">
-          <span className="rounded-lg bg-slate-950/90 px-4 py-2 text-sm font-medium text-cyan-300 shadow-lg">
+        <div className="pointer-events-none absolute inset-4 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-blue-500/70 bg-blue-500/10 backdrop-blur-[2px]">
+          <span
+            className={`rounded-lg border px-4 py-2 text-xs font-medium shadow-lg ${
+              isDark
+                ? 'border-white/[0.12] bg-[#15171c] text-neutral-100'
+                : 'border-neutral-200 bg-white text-neutral-900'
+            }`}
+          >
             {t.canvas.dropJsonHint}
           </span>
         </div>
       )}
 
-      {/* Bottom-left Telemetry & Zoom HUD */}
+      {/* Bottom-left Zoom & Canvas HUD */}
       <div
-        className={`absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 shadow-lg backdrop-blur-md ${
+        className={`absolute bottom-3 left-3 z-10 flex items-center gap-1 rounded-lg border px-2 py-1 shadow-lg backdrop-blur-md ${
           isDark
-            ? 'border-slate-800 bg-slate-900/85 text-slate-200'
-            : 'border-slate-200 bg-white/90 text-slate-700'
+            ? 'border-white/[0.08] bg-[#131418]/92 text-neutral-300'
+            : 'border-neutral-200 bg-white/95 text-neutral-700'
         }`}
       >
         <button
           type="button"
           onClick={() => zoomByFactor(1 / 1.18)}
           title={t.canvas.zoomOut}
-          className="rounded-lg p-1.5 hover:bg-slate-500/15 transition-colors"
+          className={`rounded-md p-1 transition-colors ${
+            isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-neutral-100'
+          }`}
         >
           <Minus className="h-3.5 w-3.5" />
         </button>
@@ -549,7 +689,9 @@ export const ArchitectureCanvas: React.FC = () => {
           type="button"
           onClick={resetZoom}
           title={t.canvas.resetZoom}
-          className="font-mono-num min-w-[44px] rounded-lg px-1.5 py-1 text-center text-xs font-medium hover:bg-slate-500/15"
+          className={`font-mono-num min-w-[42px] rounded-md px-1 py-0.5 text-center text-[11px] font-medium transition-colors ${
+            isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-neutral-100'
+          }`}
         >
           {Math.round(camera.zoom * 100)}%
         </button>
@@ -557,16 +699,20 @@ export const ArchitectureCanvas: React.FC = () => {
           type="button"
           onClick={() => zoomByFactor(1.18)}
           title={t.canvas.zoomIn}
-          className="rounded-lg p-1.5 hover:bg-slate-500/15 transition-colors"
+          className={`rounded-md p-1 transition-colors ${
+            isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-neutral-100'
+          }`}
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
-        <div className={`mx-1 h-4 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
+        <div className={`mx-1 h-3.5 w-px ${isDark ? 'bg-white/[0.08]' : 'bg-neutral-200'}`} />
         <button
           type="button"
           onClick={fitToView}
           title={t.canvas.fitToView}
-          className="rounded-lg p-1.5 hover:bg-slate-500/15 transition-colors"
+          className={`rounded-md p-1 transition-colors ${
+            isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-neutral-100'
+          }`}
         >
           <Maximize2 className="h-3.5 w-3.5" />
         </button>
@@ -574,16 +720,20 @@ export const ArchitectureCanvas: React.FC = () => {
           type="button"
           onClick={toggleSnapToGrid}
           title={t.canvas.gridSnap}
-          className={`rounded-lg p-1.5 transition-colors ${
+          className={`rounded-md p-1 transition-colors ${
             snapToGrid
-              ? 'bg-cyan-500/20 text-cyan-400'
-              : 'hover:bg-slate-500/15 text-slate-400'
+              ? isDark
+                ? 'bg-white/[0.1] text-white'
+                : 'bg-neutral-200 text-neutral-900'
+              : isDark
+                ? 'text-neutral-500 hover:bg-white/[0.08]'
+                : 'text-neutral-400 hover:bg-neutral-100'
           }`}
         >
           <Grid3X3 className="h-3.5 w-3.5" />
         </button>
-        <div className={`mx-1 h-4 w-px ${isDark ? 'bg-slate-700' : 'bg-slate-200'}`} />
-        <span className="font-mono-num px-1 text-[11px] text-slate-400">
+        <div className={`mx-1 h-3.5 w-px ${isDark ? 'bg-white/[0.08]' : 'bg-neutral-200'}`} />
+        <span className="font-mono-num px-1 text-[10.5px] text-neutral-500">
           {document.graph.nodes.length} {t.canvas.nodesCount} · {document.graph.edges.length}{' '}
           {t.canvas.edgesCount}
         </span>
@@ -591,8 +741,8 @@ export const ArchitectureCanvas: React.FC = () => {
 
       {/* Bottom-right Interactive Minimap */}
       <div
-        className={`absolute bottom-3 right-3 z-10 overflow-hidden rounded-xl border shadow-xl ${
-          isDark ? 'border-slate-800 bg-slate-950/90' : 'border-slate-200 bg-white/90'
+        className={`absolute bottom-3 right-3 z-10 overflow-hidden rounded-lg border shadow-xl ${
+          isDark ? 'border-white/[0.08] bg-[#111216]/95' : 'border-neutral-200 bg-white/95'
         }`}
         style={{ width: MINIMAP_W, height: MINIMAP_H }}
       >

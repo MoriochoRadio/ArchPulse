@@ -67,19 +67,23 @@ const LiveLineChart: React.FC<LiveLineChartProps> = ({ title, unit, series, isDa
 
   return (
     <div
-      className={`flex flex-col rounded-xl border p-2.5 min-w-0 ${
-        isDark ? 'border-slate-800/90 bg-slate-950/70' : 'border-slate-200 bg-slate-50/80'
+      className={`flex flex-col rounded-lg border p-2.5 min-w-0 ${
+        isDark ? 'border-white/[0.07] bg-[#0e0f13]' : 'border-neutral-200 bg-neutral-50/80'
       }`}
     >
       <div className="mb-1 flex items-center justify-between gap-2 min-w-0">
         <span
-          className={`text-[11px] font-semibold truncate ${
-            isDark ? 'text-slate-300' : 'text-slate-700'
+          className={`text-[11px] font-medium truncate ${
+            isDark ? 'text-neutral-300' : 'text-neutral-700'
           }`}
         >
           {title}
         </span>
-        <span className="font-mono-num text-[10px] text-slate-500 shrink-0 whitespace-nowrap">
+        <span
+          className={`font-mono-num text-[10px] shrink-0 whitespace-nowrap ${
+            isDark ? 'text-neutral-500' : 'text-neutral-600'
+          }`}
+        >
           max {formatCompactVal(ceilMax, unit)}
           {unit === 'ms' && ceilMax >= 10000 ? '' : unit}
         </span>
@@ -114,7 +118,7 @@ const LiveLineChart: React.FC<LiveLineChartProps> = ({ title, unit, series, isDa
               y1={y}
               x2={padL + plotW}
               y2={y}
-              stroke={isDark ? '#1e293b' : '#e2e8f0'}
+              stroke={isDark ? '#222530' : '#e5e5e5'}
               strokeWidth="1"
               strokeDasharray="3 3"
             />
@@ -199,68 +203,78 @@ export const TelemetryDock: React.FC = () => {
     <section
       className={`shrink-0 border-t transition-all ${
         isDark
-          ? 'border-slate-800/90 bg-[#0c1220] text-slate-100'
-          : 'border-slate-200 bg-white text-slate-900'
+          ? 'border-white/[0.08] bg-[#131418] text-neutral-100'
+          : 'border-neutral-200 bg-white text-neutral-900'
       }`}
     >
       {/* Compact Always-Visible Telemetry Header Strip */}
       <div
-        className={`flex h-10 items-center justify-between gap-3 px-4 overflow-hidden ${
-          dockExpanded ? (isDark ? 'border-b border-slate-800/70' : 'border-b border-slate-200') : ''
+        className={`flex h-9 items-center justify-between gap-3 px-4 overflow-hidden ${
+          dockExpanded ? (isDark ? 'border-b border-white/[0.07]' : 'border-b border-neutral-200') : ''
         }`}
       >
         <button
           type="button"
           onClick={toggleDockExpanded}
-          className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 text-xs font-semibold hover:text-cyan-400 transition-colors"
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-2 text-xs font-medium transition-colors ${
+            isDark ? 'hover:text-white' : 'hover:text-neutral-950'
+          }`}
         >
           <span
             className={`h-2 w-2 rounded-full shrink-0 ${
               isRunning
-                ? 'bg-emerald-400 animate-pulse'
+                ? 'bg-emerald-500 animate-pulse'
                 : isLive
-                  ? 'bg-amber-400'
-                  : 'bg-slate-500'
+                  ? 'bg-amber-500'
+                  : 'bg-neutral-500'
             }`}
           />
-          <Activity className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+          <Activity
+            className={`h-3.5 w-3.5 shrink-0 ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`}
+          />
           <span>{t.telemetry.title}</span>
           {dockExpanded ? (
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <ChevronDown className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
           ) : (
-            <ChevronUp className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <ChevronUp className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
           )}
         </button>
 
         {/* Live KPI Pills */}
         {isLive ? (
           <div className="font-mono-num flex items-center gap-2 overflow-x-auto text-[10.5px] whitespace-nowrap min-w-0">
-            <span className="text-slate-400 shrink-0">
+            <span className="text-neutral-500 shrink-0">
               {t.telemetry.ingressRps}:{' '}
-              <strong className={isDark ? 'text-slate-100' : 'text-slate-900'}>
+              <strong className={isDark ? 'text-neutral-100' : 'text-neutral-900'}>
                 {summary.totalIngressRps.toFixed(1)}/s
               </strong>
             </span>
-            <span className="text-slate-400 shrink-0">
+            <span className="text-neutral-500 shrink-0">
               {t.telemetry.successRate}:{' '}
               <strong
                 className={
                   successPct >= 97
-                    ? 'text-emerald-400'
+                    ? isDark
+                      ? 'text-emerald-400'
+                      : 'text-emerald-700'
                     : successPct >= 88
-                      ? 'text-amber-400'
-                      : 'text-rose-400'
+                      ? isDark
+                        ? 'text-amber-400'
+                        : 'text-amber-700'
+                      : isDark
+                        ? 'text-rose-400'
+                        : 'text-rose-600'
                 }
               >
                 {successPct.toFixed(1)}%
               </strong>
             </span>
-            <span className="text-slate-500 shrink-0">
-              P50 <strong className={isDark ? 'text-cyan-400' : 'text-cyan-700'}>{formatCompactMs(summary.p50Ms)}</strong> · P95{' '}
+            <span className="text-neutral-500 shrink-0">
+              P50 <strong className={isDark ? 'text-blue-400' : 'text-blue-700'}>{formatCompactMs(summary.p50Ms)}</strong> · P95{' '}
               <strong className={isDark ? 'text-amber-400' : 'text-amber-700'}>{formatCompactMs(summary.p95Ms)}</strong> · P99{' '}
               <strong className={isDark ? 'text-rose-400' : 'text-rose-600'}>{formatCompactMs(summary.p99Ms)}</strong>
             </span>
-            <span className="text-slate-500 shrink-0">
+            <span className="text-neutral-500 shrink-0">
               {t.telemetry.estMonthly}:{' '}
               <strong className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>{compactEst}</strong>
             </span>
@@ -289,7 +303,7 @@ export const TelemetryDock: React.FC = () => {
             )}
           </div>
         ) : (
-          <span className="text-[11px] text-slate-500 truncate">{t.telemetry.idleHint}</span>
+          <span className="text-[11px] text-neutral-500 truncate">{t.telemetry.idleHint}</span>
         )}
       </div>
 
@@ -338,27 +352,31 @@ export const TelemetryDock: React.FC = () => {
 
           {/* Event Timeline Log */}
           <div
-            className={`flex flex-col rounded-xl border p-2.5 overflow-hidden ${
-              isDark ? 'border-slate-800/90 bg-slate-950/70' : 'border-slate-200 bg-slate-50/80'
+            className={`flex flex-col rounded-lg border p-2.5 overflow-hidden ${
+              isDark ? 'border-white/[0.07] bg-[#0e0f13]' : 'border-neutral-200 bg-neutral-50/80'
             }`}
           >
             <div className="mb-1.5 flex items-center justify-between">
               <span
-                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
-                  isDark ? 'text-slate-300' : 'text-slate-700'
+                className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+                  isDark ? 'text-neutral-300' : 'text-neutral-700'
                 }`}
               >
-                <Terminal className={`h-3 w-3 ${isDark ? 'text-cyan-400' : 'text-cyan-600'}`} />
+                <Terminal className={`h-3 w-3 ${isDark ? 'text-neutral-400' : 'text-neutral-600'}`} />
                 {t.telemetry.eventLogTitle}
               </span>
-              <span className="font-mono-num text-[10px] text-slate-500">
+              <span
+                className={`font-mono-num text-[10px] ${
+                  isDark ? 'text-neutral-500' : 'text-neutral-600'
+                }`}
+              >
                 {snapshot.events.length}
               </span>
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-1 pr-1">
               {snapshot.events.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-[11px] text-slate-500">
+                <div className="flex h-full items-center justify-center text-[11px] text-neutral-500">
                   {t.telemetry.noEvents}
                 </div>
               ) : (
@@ -375,12 +393,12 @@ export const TelemetryDock: React.FC = () => {
                       className={`flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[11px] transition-colors ${
                         ev.nodeId
                           ? isDark
-                            ? 'hover:bg-slate-800/80 cursor-pointer'
-                            : 'hover:bg-slate-200/70 cursor-pointer'
+                            ? 'hover:bg-white/[0.06] cursor-pointer'
+                            : 'hover:bg-neutral-200/70 cursor-pointer'
                           : 'cursor-default'
                       }`}
                     >
-                      <span className="font-mono-num text-[10px] text-slate-500 shrink-0">
+                      <span className="font-mono-num text-[10px] text-neutral-500 shrink-0">
                         {ev.simTimeSec.toFixed(1)}s
                       </span>
                       <span
@@ -391,7 +409,7 @@ export const TelemetryDock: React.FC = () => {
                       >
                         {ev.code.replace('CHAOS_', '')}
                       </span>
-                      <span className={`truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      <span className={`truncate ${isDark ? 'text-neutral-300' : 'text-neutral-700'}`}>
                         {fullMsg}
                       </span>
                     </button>

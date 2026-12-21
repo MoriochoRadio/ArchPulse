@@ -4,7 +4,7 @@
 >
 > 무한 캔버스 위에 시스템과 AI 인프라 아키텍처를 그리면 **실시간으로 트래픽·병목·장애 전파·토큰/인프라 비용까지 시뮬레이션**하는 100% 로컬 퍼스트(Zero-API) 인터랙티브 아키텍처 스튜디오
 
-[![Release](https://img.shields.io/badge/Release-v1.0.0-10b981)](https://github.com/MoriochoRadio/ArchPulse/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/Release-v1.1.0-10b981)](https://github.com/MoriochoRadio/ArchPulse/releases/tag/v1.1.0)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-06b6d4)](https://moriochoradio.github.io/ArchPulse/)
 [![CI](https://github.com/MoriochoRadio/ArchPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/MoriochoRadio/ArchPulse/actions/workflows/ci.yml)
 [![Stack](https://img.shields.io/badge/Stack-React%20%7C%20TypeScript%20%7C%20Vite%20%7C%20HTML5%20Canvas-3b82f6)]()
@@ -22,6 +22,7 @@
 - **12대 로컬 아키텍처 린터 (`AP-001`~`AP-012`) & 월간 비용 모델**: API 없이 정적·동적 12개 규칙 자동 진단(0~100 건강도)과 고정 인프라 + 실시간 RPS 기반 LLM 토큰 월 추정비(`$/mo`) 산출
 - **A/B 분할 비교 레이스 모드 (Split-Screen Race)**: 동일 시드·트래픽·카오스로 Variant A vs Variant B를 듀얼 60fps 캔버스에서 동시 대결, 5대 지표 스코어보드·오버레이 차트·원클릭 **`B안 자동 최적화`** 지원
 - **실무 입출력 & 서버 없는 공유**: `.archpulse.json`, **URL Hash 공유(`#arch=...`)**, **Mermaid `flowchart LR` 양방향**, **`docker-compose.yml` 자동 분석·배치**, **벡터 SVG · 2x Hi-DPI PNG · Markdown 아키텍처 리포트** 내보내기
+- **첫 방문 인터랙티브 온보딩 & 스튜디오 크래프트 UI (`v1.1`)**: 첫 방문 퀵스타트 시트(10초 라이브 데모 · A/B 레이스 · 5단계 스포트라이트 투어), 캔버스 상황별 액션 힌트, `?` 빠른 가이드, 접이식 좌·우 패널과 자동 확장 텔레메트리 독, 인스턴스 `− / +` 스테퍼 & 세부 파라미터 접기(Progressive Disclosure), 뉴트럴 그래파이트(Dark) · 아키텍처 페이퍼(Light) 디자인 시스템
 - **한국어/영어 실시간 전환 & 다크/라이트 테마** + 실전 아키텍처 프리셋 7종
 
 ---
@@ -70,7 +71,8 @@ ArchPulse는 체계적인 하이브리드 SDLC(선행 설계 동결 → 마일�
 | **v0.1** | 코어 무한 캔버스, 17종 노드 팔레트, Undo/Redo, JSON 저장/불러오기, 한/영 i18n, 테마 | 완료 (`v0.1.0`) |
 | **v0.2** | 결정론적 시뮬레이션 엔진, 60fps 패킷/열지도, 카오스 주입, 텔레메트리 차트 | 완료 (`v0.2.0`) |
 | **v0.3** | AI/LLM 프리셋, 12대 로컬 린터, 월간 인프라+토큰 비용, A/B 분할 비교 레이스 | 완료 (`v0.3.0`) |
-| **v1.0** | URL 공유, Mermaid/Docker Compose 입출력, SVG/PNG/Markdown 리포트, GitHub Pages 배포 | 완료 (`v1.0.0`) |
+| **v1.0** | URL 공유, Mermaid/Docker Compose 입출력, SVG/PNG/Markdown 리포트, GitHub Pages 배포 | 완료 (`v1.0.1`) |
+| **v1.1** | 첫 방문 온보딩(퀵스타트·5단계 투어·힌트·`?` 가이드) & 스튜디오 크래프트 UI 전면 리디자인 | 완료 (`v1.1.0`) |
 
 ---
 
