@@ -6,6 +6,7 @@ import {
   GitCompareArrows,
   Play,
   ShieldCheck,
+  Wand2,
   X,
 } from 'lucide-react';
 import { TRANSLATIONS } from '../../i18n/translations';
@@ -17,6 +18,7 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 export const WelcomeModal: React.FC = () => {
   const open = useOnboardingStore((s) => s.welcomeOpen);
   const dismissWelcome = useOnboardingStore((s) => s.dismissWelcome);
+  const openWizard = useOnboardingStore((s) => s.openWizard);
   const startTour = useOnboardingStore((s) => s.startTour);
 
   const locale = useWorkspaceStore((s) => s.locale);
@@ -132,10 +134,10 @@ export const WelcomeModal: React.FC = () => {
 
         {/* Structured Hierarchy: 1 Primary Live Demo + 2 Secondary Paths */}
         <div className="p-6 space-y-3">
-          {/* Primary Action Card */}
+          {/* Primary Action 1: 3-Step Auto Builder */}
           <button
             type="button"
-            onClick={handleWatchLiveDemo}
+            onClick={openWizard}
             className={`group flex w-full items-center justify-between gap-4 rounded-xl border p-4 text-left transition-colors ${
               isDark
                 ? 'border-white/[0.14] bg-white/[0.04] hover:border-white/[0.24] hover:bg-white/[0.07]'
@@ -144,22 +146,28 @@ export const WelcomeModal: React.FC = () => {
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
                 <span
                   className={`text-[10.5px] font-medium ${
-                    isDark ? 'text-neutral-400' : 'text-neutral-500'
+                    isDark ? 'text-neutral-400' : 'text-neutral-600'
                   }`}
                 >
-                  {t.onboarding.cardDemoBadge}
+                  {locale === 'ko' ? '직접 안 그려도 OK · 10초 완성' : 'No Manual Drawing · 10s'}
                 </span>
               </div>
-              <h2 className="mt-1 text-sm font-semibold">{t.onboarding.cardDemoTitle}</h2>
+              <h2 className="mt-1 text-sm font-semibold">
+                {locale === 'ko'
+                  ? '3단계로 내 서비스 아키텍처 자동 조립'
+                  : 'Auto-Build My Architecture in 3 Steps'}
+              </h2>
               <p
                 className={`mt-0.5 text-xs leading-relaxed ${
                   isDark ? 'text-neutral-400' : 'text-neutral-600'
                 }`}
               >
-                {t.onboarding.cardDemoDesc}
+                {locale === 'ko'
+                  ? '서비스 종류·규모·목표만 고르면 실행 가능한 아키텍처를 1초 만에 자동으로 만들어 드립니다.'
+                  : 'Pick service type, scale, and goals to assemble an executable blueprint automatically.'}
               </p>
             </div>
             <span
@@ -169,32 +177,65 @@ export const WelcomeModal: React.FC = () => {
                   : 'bg-neutral-900 text-white group-hover:bg-neutral-800'
               }`}
             >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              <span>{locale === 'ko' ? '바로 실행' : 'Launch'}</span>
+              <Wand2 className="h-3.5 w-3.5" />
+              <span>{locale === 'ko' ? '자동 조립' : 'Build Now'}</span>
             </span>
           </button>
 
-          {/* 2 Secondary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* 3 Secondary Paths: Live Demo · Tour · A/B Race */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" onClick={handleWatchLiveDemo} className={secondaryCardClass}>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`text-[10px] font-medium ${
+                      isDark ? 'text-neutral-400' : 'text-neutral-600'
+                    }`}
+                  >
+                    {t.onboarding.cardDemoBadge}
+                  </span>
+                  <Play className="h-3.5 w-3.5 text-emerald-500" />
+                </div>
+                <h2 className="mt-2 text-xs font-semibold leading-snug">
+                  {t.onboarding.cardDemoTitle}
+                </h2>
+                <p
+                  className={`mt-1 text-[11px] leading-relaxed ${
+                    isDark ? 'text-neutral-400' : 'text-neutral-600'
+                  }`}
+                >
+                  {t.onboarding.cardDemoDesc}
+                </p>
+              </div>
+              <div
+                className={`mt-3 inline-flex items-center gap-1 text-[11.5px] font-medium ${
+                  isDark ? 'text-neutral-200' : 'text-neutral-800'
+                }`}
+              >
+                <span>{locale === 'ko' ? '바로 실행' : 'Launch'}</span>
+                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+              </div>
+            </button>
+
             <button type="button" onClick={handleStartTour} className={secondaryCardClass}>
               <div>
                 <div className="flex items-center justify-between">
                   <span
-                    className={`text-[10.5px] font-medium ${
-                      isDark ? 'text-neutral-400' : 'text-neutral-500'
+                    className={`text-[10px] font-medium ${
+                      isDark ? 'text-neutral-400' : 'text-neutral-600'
                     }`}
                   >
                     {t.onboarding.cardTourBadge}
                   </span>
                   <Compass
-                    className={`h-4 w-4 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}
+                    className={`h-3.5 w-3.5 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}
                   />
                 </div>
-                <h2 className="mt-2.5 text-[13px] font-semibold leading-snug">
+                <h2 className="mt-2 text-xs font-semibold leading-snug">
                   {t.onboarding.cardTourTitle}
                 </h2>
                 <p
-                  className={`mt-1 text-[11.5px] leading-relaxed ${
+                  className={`mt-1 text-[11px] leading-relaxed ${
                     isDark ? 'text-neutral-400' : 'text-neutral-600'
                   }`}
                 >
@@ -202,12 +243,12 @@ export const WelcomeModal: React.FC = () => {
                 </p>
               </div>
               <div
-                className={`mt-3.5 inline-flex items-center gap-1 text-xs font-medium ${
+                className={`mt-3 inline-flex items-center gap-1 text-[11.5px] font-medium ${
                   isDark ? 'text-neutral-200' : 'text-neutral-800'
                 }`}
               >
-                <span>{locale === 'ko' ? '튜토리얼 시작' : 'Start Tour'}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                <span>{locale === 'ko' ? '튜토리얼' : 'Start Tour'}</span>
+                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
               </div>
             </button>
 
@@ -215,21 +256,21 @@ export const WelcomeModal: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between">
                   <span
-                    className={`text-[10.5px] font-medium ${
-                      isDark ? 'text-neutral-400' : 'text-neutral-500'
+                    className={`text-[10px] font-medium ${
+                      isDark ? 'text-neutral-400' : 'text-neutral-600'
                     }`}
                   >
                     {t.onboarding.cardRaceBadge}
                   </span>
                   <GitCompareArrows
-                    className={`h-4 w-4 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}
+                    className={`h-3.5 w-3.5 ${isDark ? 'text-neutral-400' : 'text-neutral-500'}`}
                   />
                 </div>
-                <h2 className="mt-2.5 text-[13px] font-semibold leading-snug">
+                <h2 className="mt-2 text-xs font-semibold leading-snug">
                   {t.onboarding.cardRaceTitle}
                 </h2>
                 <p
-                  className={`mt-1 text-[11.5px] leading-relaxed ${
+                  className={`mt-1 text-[11px] leading-relaxed ${
                     isDark ? 'text-neutral-400' : 'text-neutral-600'
                   }`}
                 >
@@ -237,12 +278,12 @@ export const WelcomeModal: React.FC = () => {
                 </p>
               </div>
               <div
-                className={`mt-3.5 inline-flex items-center gap-1 text-xs font-medium ${
+                className={`mt-3 inline-flex items-center gap-1 text-[11.5px] font-medium ${
                   isDark ? 'text-neutral-200' : 'text-neutral-800'
                 }`}
               >
-                <span>{locale === 'ko' ? 'A/B 대결 시작' : 'Start Race'}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                <span>{locale === 'ko' ? 'A/B 대결' : 'Start Race'}</span>
+                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
               </div>
             </button>
           </div>

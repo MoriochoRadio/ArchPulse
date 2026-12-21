@@ -19,6 +19,7 @@ import {
   SkipForward,
   Sun,
   Undo2,
+  Wand2,
 } from 'lucide-react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { BUILTIN_PRESETS } from '../../presets/presets';
@@ -68,6 +69,7 @@ export const StudioToolbar: React.FC = () => {
   const exitRaceMode = useRaceStore((s) => s.exitRaceMode);
 
   const openHelp = useOnboardingStore((s) => s.openHelp);
+  const openWizard = useOnboardingStore((s) => s.openWizard);
   const markTriedSpike = useOnboardingStore((s) => s.markTriedSpike);
 
   const t = TRANSLATIONS[locale];
@@ -122,6 +124,21 @@ export const StudioToolbar: React.FC = () => {
         </div>
 
         <div className={divider} />
+
+        {/* 3-Step Auto Builder Wizard */}
+        <button
+          type="button"
+          onClick={openWizard}
+          title={locale === 'ko' ? '3단계 아키텍처 자동 조립' : '3-Step Architecture Builder'}
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+            isDark
+              ? 'border-white/[0.12] bg-white/[0.05] text-neutral-100 hover:bg-white/[0.1]'
+              : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50'
+          }`}
+        >
+          <Wand2 className="h-3.5 w-3.5 opacity-85" />
+          <span>{locale === 'ko' ? '자동 조립' : 'Builder'}</span>
+        </button>
 
         {/* Preset Picker */}
         <div className="relative">
@@ -205,7 +222,7 @@ export const StudioToolbar: React.FC = () => {
             value={document.name}
             onChange={(e) => updateDocumentMeta({ name: e.target.value })}
             aria-label={t.inspector.docName}
-            className={`w-36 xl:w-44 min-w-0 shrink truncate rounded-md border border-transparent px-2 py-1 text-xs font-medium focus:outline-none transition-colors ${
+            className={`w-28 xl:w-40 min-w-0 shrink truncate rounded-md border border-transparent px-2 py-1 text-xs font-medium focus:outline-none transition-colors ${
               isDark
                 ? 'bg-transparent text-neutral-200 hover:bg-white/[0.05] focus:border-white/20 focus:bg-[#0c0d10]'
                 : 'bg-transparent text-neutral-800 hover:bg-neutral-100 focus:border-neutral-300 focus:bg-white'

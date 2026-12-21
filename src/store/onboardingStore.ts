@@ -45,6 +45,7 @@ function isSharedHashArrival(): boolean {
 
 export interface OnboardingState {
   welcomeOpen: boolean;
+  wizardOpen: boolean;
   tourActive: boolean;
   tourStepIndex: number;
   helpOpen: boolean;
@@ -54,6 +55,8 @@ export interface OnboardingState {
 
   openWelcome: () => void;
   dismissWelcome: () => void;
+  openWizard: () => void;
+  closeWizard: () => void;
   startTour: () => void;
   nextTourStep: () => void;
   prevTourStep: () => void;
@@ -70,6 +73,7 @@ const shouldAutoOpenWelcome = !persisted.welcomeDismissed && !isSharedHashArriva
 
 export const useOnboardingStore = create<OnboardingState>((set, get) => ({
   welcomeOpen: shouldAutoOpenWelcome,
+  wizardOpen: false,
   tourActive: false,
   tourStepIndex: 0,
   helpOpen: false,
@@ -77,7 +81,7 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
   tourCompleted: persisted.tourCompleted,
   hasTriedSpike: false,
 
-  openWelcome: () => set({ welcomeOpen: true, helpOpen: false, tourActive: false }),
+  openWelcome: () => set({ welcomeOpen: true, wizardOpen: false, helpOpen: false, tourActive: false }),
 
   dismissWelcome: () => {
     const { tourCompleted, hintsDismissed } = get();
@@ -85,10 +89,18 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
     set({ welcomeOpen: false });
   },
 
+  openWizard: () => {
+    const { tourCompleted, hintsDismissed } = get();
+    savePersisted({ welcomeDismissed: true, tourCompleted, hintsDismissed });
+    set({ wizardOpen: true, welcomeOpen: false, helpOpen: false, tourActive: false });
+  },
+
+  closeWizard: () => set({ wizardOpen: false }),
+
   startTour: () => {
     const { tourCompleted, hintsDismissed } = get();
     savePersisted({ welcomeDismissed: true, tourCompleted, hintsDismissed });
-    set({ welcomeOpen: false, helpOpen: false, tourActive: true, tourStepIndex: 0 });
+    set({ welcomeOpen: false, wizardOpen: false, helpOpen: false, tourActive: true, tourStepIndex: 0 });
   },
 
   nextTourStep: () => {

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { ArchitectureWizardModal } from './features/builder/ArchitectureWizardModal';
 import { ArchitectureCanvas } from './features/canvas/ArchitectureCanvas';
 import { RightStudioSidebar } from './features/inspector/RightStudioSidebar';
 import { GuidedTourOverlay } from './features/onboarding/GuidedTourOverlay';
@@ -47,6 +48,10 @@ export const App: React.FC = () => {
       const ctrl = e.ctrlKey || e.metaKey;
 
       if (e.key === 'Escape') {
+        if (onboarding.wizardOpen) {
+          onboarding.closeWizard();
+          return;
+        }
         if (onboarding.helpOpen) {
           onboarding.closeHelp();
           return;
@@ -63,8 +68,8 @@ export const App: React.FC = () => {
         return;
       }
 
-      // Pause global shortcuts while Welcome or Help modal is open
-      if (onboarding.welcomeOpen || onboarding.helpOpen) return;
+      // Pause global shortcuts while Welcome, Wizard, or Help modal is open
+      if (onboarding.welcomeOpen || onboarding.wizardOpen || onboarding.helpOpen) return;
 
       if (e.code === 'Space' && !ctrl) {
         e.preventDefault();
@@ -190,8 +195,9 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* First-Time Onboarding, Guided Tour & Quick Guide */}
+      {/* First-Time Onboarding, 3-Step Auto Builder, Guided Tour & Quick Guide */}
       <WelcomeModal />
+      <ArchitectureWizardModal />
       <GuidedTourOverlay />
       <HelpModal />
     </div>

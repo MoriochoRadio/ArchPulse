@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import {
   applyGraphCommand,
+  applyLintQuickFix,
   cloneSubgraphForPaste,
+  computeQuickAddSubgraph,
   createEdge,
   createEmptyDocument,
   createHistoryState,
@@ -18,6 +20,7 @@ import {
   type ArchGraph,
   type CommandHistoryState,
   type GraphCommand,
+  type LintIssue,
   type NodeKind,
   type Point,
 } from '../core';
@@ -68,6 +71,8 @@ export interface WorkspaceState {
   // High-level editing
   addNodeAt: (kind: NodeKind, worldPos: Point) => void;
   addNodeAtViewportCenter: (kind: NodeKind) => void;
+  quickAddConnectedNode: (sourceNodeId: string, targetKind: NodeKind) => string | null;
+  applyLinterQuickFix: (issue: LintIssue) => boolean;
   connectNodes: (sourceId: string, targetId: string) => boolean;
   deleteSelection: () => void;
   copySelection: () => void;
@@ -88,6 +93,7 @@ export interface WorkspaceState {
   importMermaidText: (raw: string) => { ok: true } | { ok: false; error: string };
   importDockerComposeText: (raw: string) => { ok: true } | { ok: false; error: string };
   loadPreset: (presetId: string) => void;
+  loadGeneratedDocument: (doc: ArchDocument) => void;
   resetToStarter: () => void;
   newBlankCanvas: () => void;
 
@@ -271,6 +277,60 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     addNodeAt(kind, candidate);
   },
 
+  quickAddConnectedNode: (sourceNodeId, targetKind) => {
+    const { document, locale, dispatchCommand, camera, viewportSize } = get();
+    const sub = computeQuickAddSubgraph(document.graph, sourceNodeId, targetKind, locale);
+    if (!sub) return null;
+    const ok = dispatchCommand({
+      type: 'add-subgraph',
+      nodes: [sub.node],
+      edges: [sub.edge],
+    });
+    if (!ok) return null;
+
+    // Auto-pan softly if the newly created node (plus its right '+' button) falls outside the viewport
+    const margin = 84;
+    const nodeRightScreen = (sub.node.position.x + 252) * camera.zoom + camera.x;
+    const nodeLeftScreen = sub.node.position.x * camera.zoom + camera.x;
+    const nodeTopScreen = sub.node.position.y * camera.zoom + camera.y;
+    const nodeBottomScreen = (sub.node.position.y + 96) * camera.zoom + camera.y;
+
+    let nextX = camera.x;
+    let nextY = camera.y;
+    if (nodeRightScreen > viewportSize.width - margin) {
+      nextX -= nodeRightScreen - (viewportSize.width - margin);
+    } else if (nodeLeftScreen < margin) {
+      nextX += margin - nodeLeftScreen;
+    }
+    if (nodeBottomScreen > viewportSize.height - margin) {
+      nextY -= nodeBottomScreen - (viewportSize.height - margin);
+    } else if (nodeTopScreen < margin) {
+      nextY += margin - nodeTopScreen;
+    }
+
+    set({
+      selectedNodeIds: [sub.node.id],
+      selectedEdgeId: null,
+      camera: { ...camera, x: Math.round(nextX), y: Math.round(nextY) },
+    });
+    return sub.node.id;
+  },
+
+  applyLinterQuickFix: (issue) => {
+    const { document, locale, dispatchCommand, fitToView, showToast } = get();
+    const beforeCount = document.graph.nodes.length;
+    const result = applyLintQuickFix(document.graph, issue, locale);
+    if (!result) return false;
+    const ok = dispatchCommand({ type: 'replace-graph', graph: result.graph });
+    if (!ok) return false;
+    set({ selectedNodeIds: result.focusNodeIds, selectedEdgeId: null });
+    if (result.graph.nodes.length !== beforeCount) {
+      window.requestAnimationFrame(() => fitToView());
+    }
+    showToast('success', locale === 'ko' ? result.summaryKo : result.summaryEn);
+    return true;
+  },
+
   connectNodes: (sourceId, targetId) => {
     const { document, dispatchCommand } = get();
     const sourceNode = document.graph.nodes.find((n) => n.id === sourceId);
@@ -452,6 +512,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
     get().fitToView();
     showToast('info', `${TRANSLATIONS[locale].toasts.presetLoaded}: ${doc.name}`);
+  },
+
+  loadGeneratedDocument: (doc) => {
+    const { locale, showToast } = get();
+    clearUrlShareHash();
+    saveStoredDocument(doc);
+    set({
+      document: doc,
+      history: createHistoryState(),
+      selectedNodeIds: [],
+      selectedEdgeId: null,
+    });
+    get().fitToView();
+    showToast(
+      'success',
+      locale === 'ko'
+        ? `아키텍처 자동 조립 완료: ${doc.name}`
+        : `Assembled architecture: ${doc.name}`,
+    );
   },
 
   resetToStarter: () => {
