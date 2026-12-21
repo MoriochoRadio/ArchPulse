@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
-import { lintArchitecture, type LintSeverity } from '../../core';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Wand2 } from 'lucide-react';
+import { getQuickFixDescriptor, lintArchitecture, type LintSeverity } from '../../core';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { useSimulationStore } from '../../store/simulationStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -16,6 +16,7 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
   const locale = useWorkspaceStore((s) => s.locale);
   const theme = useWorkspaceStore((s) => s.theme);
   const setSelectedNodes = useWorkspaceStore((s) => s.setSelectedNodes);
+  const applyLinterQuickFix = useWorkspaceStore((s) => s.applyLinterQuickFix);
   const snapshot = useSimulationStore((s) => s.snapshot);
 
   const t = TRANSLATIONS[locale];
@@ -195,37 +196,56 @@ export const LinterPanel: React.FC<LinterPanelProps> = ({ onJumpToProps }) => {
                     {locale === 'ko' ? issue.remediationKo : issue.remediationEn}
                   </div>
 
-                  {issue.nodeIds.length > 0 && (
-                    <div className="mt-2 flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedNodes(issue.nodeIds)}
-                        className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
-                          isDark
-                            ? 'border-white/[0.12] bg-white/[0.05] text-neutral-200 hover:bg-white/[0.1]'
-                            : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
-                        }`}
-                      >
-                        {t.linter.highlightNodes}
-                      </button>
-                      {issue.nodeIds.length === 1 && onJumpToProps && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedNodes(issue.nodeIds);
-                            onJumpToProps();
-                          }}
-                          className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold transition-colors ${
-                            isDark
-                              ? 'bg-neutral-100 text-neutral-950 hover:bg-white'
-                              : 'bg-neutral-900 text-white hover:bg-neutral-800'
-                          }`}
-                        >
-                          {t.linter.inspectFix}
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  {(() => {
+                    const fixDesc = getQuickFixDescriptor(issue, graph);
+                    return (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {fixDesc && (
+                          <button
+                            type="button"
+                            onClick={() => applyLinterQuickFix(issue)}
+                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10.5px] font-semibold transition-colors ${
+                              isDark
+                                ? 'bg-neutral-100 text-neutral-950 hover:bg-white'
+                                : 'bg-neutral-900 text-white hover:bg-neutral-800'
+                            }`}
+                          >
+                            <Wand2 className="h-3 w-3" />
+                            <span>{locale === 'ko' ? fixDesc.labelKo : fixDesc.labelEn}</span>
+                          </button>
+                        )}
+                        {issue.nodeIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedNodes(issue.nodeIds)}
+                            className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                              isDark
+                                ? 'border-white/[0.12] bg-white/[0.05] text-neutral-200 hover:bg-white/[0.1]'
+                                : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
+                            }`}
+                          >
+                            {t.linter.highlightNodes}
+                          </button>
+                        )}
+                        {issue.nodeIds.length === 1 && onJumpToProps && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedNodes(issue.nodeIds);
+                              onJumpToProps();
+                            }}
+                            className={`rounded-md border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                              isDark
+                                ? 'border-white/[0.1] bg-transparent text-neutral-400 hover:bg-white/[0.06] hover:text-neutral-200'
+                                : 'border-neutral-200 bg-transparent text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
+                            }`}
+                          >
+                            {t.linter.inspectFix}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

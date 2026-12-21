@@ -6,6 +6,7 @@ import {
   Maximize2,
   Minus,
   Plus,
+  Wand2,
   X,
 } from 'lucide-react';
 import {
@@ -19,6 +20,7 @@ import {
 } from '../../canvas/MinimapRenderer';
 import { PacketParticleSystem } from '../../canvas/PacketRenderer';
 import {
+  getNodePorts,
   getNodesInWorldRect,
   hitTestEdge,
   hitTestNode,
@@ -26,11 +28,15 @@ import {
   normalizeRect,
   screenToWorld,
   snapPointToGrid,
+  worldToScreen,
   type PortHit,
   type Rect,
 } from '../../canvas/viewport';
 import {
+  CATEGORY_COLORS,
   cloneGraph,
+  getCatalogEntry,
+  getRecommendedNextKinds,
   NODE_HEIGHT,
   NODE_WIDTH,
   type ArchGraph,
@@ -76,6 +82,7 @@ export const ArchitectureCanvas: React.FC = () => {
   const [marqueeRect, setMarqueeRect] = useState<Rect | null>(null);
   const [isPanningVisual, setIsPanningVisual] = useState(false);
   const [isFileDragOver, setIsFileDragOver] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   const document = useWorkspaceStore((s) => s.document);
   const camera = useWorkspaceStore((s) => s.camera);
@@ -99,6 +106,7 @@ export const ArchitectureCanvas: React.FC = () => {
   const hasTriedSpike = useOnboardingStore((s) => s.hasTriedSpike);
   const dismissHints = useOnboardingStore((s) => s.dismissHints);
   const markTriedSpike = useOnboardingStore((s) => s.markTriedSpike);
+  const openWizard = useOnboardingStore((s) => s.openWizard);
 
   const enterRaceMode = useRaceStore((s) => s.enterRaceMode);
   const playRace = useRaceStore((s) => s.play);
@@ -119,6 +127,7 @@ export const ArchitectureCanvas: React.FC = () => {
   const commitDragTransaction = useWorkspaceStore((s) => s.commitDragTransaction);
   const connectNodes = useWorkspaceStore((s) => s.connectNodes);
   const addNodeAt = useWorkspaceStore((s) => s.addNodeAt);
+  const quickAddConnectedNode = useWorkspaceStore((s) => s.quickAddConnectedNode);
   const importJsonString = useWorkspaceStore((s) => s.importJsonString);
   const resetToStarter = useWorkspaceStore((s) => s.resetToStarter);
 
@@ -146,6 +155,11 @@ export const ArchitectureCanvas: React.FC = () => {
       particlesRef.current.reset();
     }
   }, [simTick]);
+
+  // Close Quick-Add popover when selection changes
+  useEffect(() => {
+    setQuickAddOpen(false);
+  }, [selectedNodeIds]);
 
   // Track container dimensions & initial fit-to-view
   useEffect(() => {
@@ -294,12 +308,14 @@ export const ArchitectureCanvas: React.FC = () => {
 
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
     e.preventDefault();
+    setQuickAddOpen(false);
     const pt = getLocalPoint(e);
     const zoomFactor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
     zoomAtPoint(pt, camera.zoom * zoomFactor);
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    setQuickAddOpen(false);
     const screenPt = getLocalPoint(e);
     const worldPt = screenToWorld(screenPt, camera);
 
@@ -516,6 +532,27 @@ export const ArchitectureCanvas: React.FC = () => {
 
   const isDark = theme === 'dark';
 
+  // Single selected node for Node-Side '+' Quick-Add & Auto-Wire
+  const singleSelectedNode =
+    selectedNodeIds.length === 1 && !isPanningVisual && !draftConnection && !marqueeRect
+      ? document.graph.nodes.find((n) => n.id === selectedNodeIds[0]) ?? null
+      : null;
+
+  const quickAddAnchor = singleSelectedNode
+    ? worldToScreen(getNodePorts(singleSelectedNode).output, camera)
+    : null;
+
+  const showQuickAddButton =
+    quickAddAnchor !== null &&
+    quickAddAnchor.x > 12 &&
+    quickAddAnchor.x < viewportSize.width - 36 &&
+    quickAddAnchor.y > 16 &&
+    quickAddAnchor.y < viewportSize.height - 32;
+
+  const quickAddRecommendedKinds = singleSelectedNode
+    ? getRecommendedNextKinds(singleSelectedNode.kind)
+    : [];
+
   // Contextual floating hint pill (subtle, reactive, dismissible)
   const showHintPill =
     !welcomeOpen && !tourActive && !hintsDismissed && document.graph.nodes.length > 0;
@@ -605,11 +642,117 @@ export const ArchitectureCanvas: React.FC = () => {
         </div>
       )}
 
+      {/* Node-Side '+' Quick-Add & Auto-Wire Button + Popover */}
+      {singleSelectedNode && showQuickAddButton && quickAddAnchor && (
+        <>
+          <button
+            type="button"
+            aria-label={locale === 'ko' ? '다음 노드 바로 연결' : 'Quick-add next node'}
+            title={locale === 'ko' ? '클릭해 다음 노드 자동 연결 (+)' : 'Click to quick-add & wire next node (+)'}
+            onClick={(e) => {
+              e.stopPropagation();
+              setQuickAddOpen((v) => !v);
+            }}
+            style={{
+              left: Math.round(quickAddAnchor.x + 10),
+              top: Math.round(quickAddAnchor.y - 12),
+            }}
+            className={`absolute z-20 flex h-6 w-6 items-center justify-center rounded-full border shadow-md transition-transform hover:scale-110 ${
+              quickAddOpen
+                ? isDark
+                  ? 'border-white bg-neutral-100 text-neutral-950'
+                  : 'border-neutral-900 bg-neutral-900 text-white'
+                : isDark
+                  ? 'border-white/25 bg-[#1a1c24] text-neutral-100 hover:bg-neutral-100 hover:text-neutral-950'
+                  : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-900 hover:text-white'
+            }`}
+          >
+            <Plus className="h-3.5 w-3.5 stroke-[2.25]" />
+          </button>
+
+          {quickAddOpen && (
+            <div
+              role="menu"
+              aria-label={locale === 'ko' ? '다음 단계 추천 연결' : 'Quick-add next node'}
+              style={{
+                left: Math.min(
+                  Math.max(12, Math.round(quickAddAnchor.x + 42)),
+                  Math.max(12, viewportSize.width - 244),
+                ),
+                top: Math.min(
+                  Math.max(12, Math.round(quickAddAnchor.y - 44)),
+                  Math.max(12, viewportSize.height - 260),
+                ),
+              }}
+              className={`absolute z-30 w-56 rounded-xl border p-1.5 shadow-2xl ${
+                isDark
+                  ? 'border-white/[0.12] bg-[#15171c] text-neutral-100'
+                  : 'border-neutral-200 bg-white text-neutral-900'
+              }`}
+            >
+              <div
+                className={`px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${
+                  isDark ? 'text-neutral-500' : 'text-neutral-500'
+                }`}
+              >
+                {locale === 'ko' ? '다음 노드 바로 연결' : 'Quick-Add & Wire'}
+              </div>
+              <div className="mt-0.5 space-y-0.5">
+                {quickAddRecommendedKinds.map((kind) => {
+                  const entry = getCatalogEntry(kind);
+                  const dotColor = CATEGORY_COLORS[entry.category];
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        quickAddConnectedNode(singleSelectedNode.id, kind);
+                        setQuickAddOpen(false);
+                      }}
+                      className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${
+                        isDark ? 'hover:bg-white/[0.07]' : 'hover:bg-neutral-100'
+                      }`}
+                    >
+                      <span
+                        className="mt-1.5 h-2 w-2 rounded-full shrink-0"
+                        style={{ backgroundColor: dotColor }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-xs font-medium">
+                            {entry.defaultLabel[locale]}
+                          </span>
+                          <span
+                            className={`font-mono-num text-[9px] shrink-0 ${
+                              isDark ? 'text-neutral-500' : 'text-neutral-600'
+                            }`}
+                          >
+                            {entry.shortTag}
+                          </span>
+                        </div>
+                        <p
+                          className={`truncate text-[10px] ${
+                            isDark ? 'text-neutral-500' : 'text-neutral-600'
+                          }`}
+                        >
+                          {entry.description[locale]}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
       {/* Empty canvas onboarding overlay with Quick-Start Buttons */}
       {document.graph.nodes.length === 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
           <div
-            className={`pointer-events-auto rounded-2xl border px-7 py-6 text-center shadow-xl backdrop-blur-md max-w-md ${
+            className={`pointer-events-auto rounded-2xl border px-7 py-6 text-center shadow-xl backdrop-blur-md max-w-lg ${
               isDark
                 ? 'border-white/[0.1] bg-[#131418]/92 text-neutral-100'
                 : 'border-neutral-200 bg-white/95 text-neutral-900'
@@ -622,11 +765,23 @@ export const ArchitectureCanvas: React.FC = () => {
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
-                onClick={resetToStarter}
+                onClick={openWizard}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                   isDark
                     ? 'bg-neutral-100 text-neutral-950 hover:bg-white'
                     : 'bg-neutral-900 text-white hover:bg-neutral-800'
+                }`}
+              >
+                <Wand2 className="h-3.5 w-3.5" />
+                <span>{locale === 'ko' ? '3단계 자동 조립 마법사' : '3-Step Auto Builder'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={resetToStarter}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
+                  isDark
+                    ? 'border-white/[0.12] bg-white/[0.04] text-neutral-200 hover:bg-white/[0.08]'
+                    : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50'
                 }`}
               >
                 <LayoutTemplate className="h-3.5 w-3.5" />
