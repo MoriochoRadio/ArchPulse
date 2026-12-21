@@ -8,6 +8,8 @@ import {
   createNodeFromCatalog,
   createStarterDocument,
   executeCommandWithHistory,
+  importDockerComposeToDocument,
+  importMermaidToDocument,
   parseDocumentJson,
   pushHistoryEntry,
   redoHistory,
@@ -29,8 +31,8 @@ import {
 import { TRANSLATIONS, type Locale } from '../i18n/translations';
 import { getPresetById } from '../presets/presets';
 import {
+  loadInitialDocument,
   loadPreferences,
-  loadStoredDocument,
   savePreferences,
   saveStoredDocument,
 } from './persistence';
@@ -81,6 +83,8 @@ export interface WorkspaceState {
   // Document lifecycle
   updateDocumentMeta: (patch: { name?: string; description?: string; seed?: number }) => void;
   importJsonString: (raw: string) => boolean;
+  importMermaidText: (raw: string) => { ok: true } | { ok: false; error: string };
+  importDockerComposeText: (raw: string) => { ok: true } | { ok: false; error: string };
   loadPreset: (presetId: string) => void;
   resetToStarter: () => void;
   newBlankCanvas: () => void;
@@ -101,7 +105,8 @@ export interface WorkspaceState {
 }
 
 const initialPrefs = loadPreferences();
-const initialDocument = loadStoredDocument(initialPrefs.locale);
+const initialBoot = loadInitialDocument(initialPrefs.locale);
+const initialDocument = initialBoot.doc;
 
 let saveTimer: number | null = null;
 function scheduleSave(doc: ArchDocument): void {
@@ -126,7 +131,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   snapToGrid: initialPrefs.snapToGrid,
   locale: initialPrefs.locale,
   theme: initialPrefs.theme,
-  toast: null,
+  toast: initialBoot.loadedFromUrlHash
+    ? {
+        id: 0,
+        type: 'success',
+        message: TRANSLATIONS[initialPrefs.locale].toasts.loadedFromUrl,
+      }
+    : null,
   viewportSize: { width: 960, height: 640 },
 
   dispatchCommand: (command) => {
@@ -367,6 +378,44 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     get().fitToView();
     showToast('success', TRANSLATIONS[locale].toasts.imported);
     return true;
+  },
+
+  importMermaidText: (raw) => {
+    const { locale, showToast } = get();
+    const res = importMermaidToDocument(raw, { locale });
+    if (!res.ok) {
+      const error = res.errors[0]?.message ?? 'Invalid Mermaid syntax';
+      return { ok: false, error };
+    }
+    saveStoredDocument(res.value);
+    set({
+      document: res.value,
+      history: createHistoryState(),
+      selectedNodeIds: [],
+      selectedEdgeId: null,
+    });
+    get().fitToView();
+    showToast('success', TRANSLATIONS[locale].toasts.importedMermaid);
+    return { ok: true };
+  },
+
+  importDockerComposeText: (raw) => {
+    const { locale, showToast } = get();
+    const res = importDockerComposeToDocument(raw, { locale });
+    if (!res.ok) {
+      const error = res.errors[0]?.message ?? 'Invalid docker-compose YAML';
+      return { ok: false, error };
+    }
+    saveStoredDocument(res.value);
+    set({
+      document: res.value,
+      history: createHistoryState(),
+      selectedNodeIds: [],
+      selectedEdgeId: null,
+    });
+    get().fitToView();
+    showToast('success', TRANSLATIONS[locale].toasts.importedCompose);
+    return { ok: true };
   },
 
   loadPreset: (presetId) => {
