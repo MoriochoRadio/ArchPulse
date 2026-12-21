@@ -6,7 +6,7 @@ import type { ArchGraph, NodeKind } from '../model/types';
 export function inferNodeKind(hint: string): NodeKind {
   const s = hint.toLowerCase();
 
-  if (/\b(user|client|browser|traffic|internet|caller|mobile)\b|트래픽|사용자|클라이언트/.test(s)) {
+  if (/\b(user|users|client|clients|browser|browsers|visitor|visitors|traffic|internet|caller|callers|mobile)\b|트래픽|사용자|클라이언트/.test(s)) {
     return 'traffic-source';
   }
   if (/\b(cdn|cloudfront|fastly|akamai|cloudflare)\b/.test(s)) {

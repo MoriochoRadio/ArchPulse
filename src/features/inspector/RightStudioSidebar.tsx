@@ -65,8 +65,12 @@ export const RightStudioSidebar: React.FC = () => {
             <span
               className={`font-mono-num rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
                 lintReport.errorCount > 0
-                  ? 'bg-rose-500/20 text-rose-300'
-                  : 'bg-amber-500/20 text-amber-300'
+                  ? isDark
+                    ? 'bg-rose-500/20 text-rose-300'
+                    : 'bg-rose-100 text-rose-700'
+                  : isDark
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'bg-amber-100 text-amber-800'
               }`}
             >
               {issueBadgeCount}
@@ -77,7 +81,9 @@ export const RightStudioSidebar: React.FC = () => {
         <button type="button" onClick={() => setActiveTab('cost')} className={tabClass('cost')}>
           <DollarSign className="h-3.5 w-3.5" />
           <span>{t.cost.tabLabel}</span>
-          <span className="font-mono-num text-[10px] text-emerald-400">{compactCost}</span>
+          <span className={`font-mono-num text-[10px] font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
+            {compactCost}
+          </span>
         </button>
       </div>
 

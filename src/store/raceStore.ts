@@ -288,7 +288,14 @@ export const useRaceStore = create<RaceStoreState>((set, get) => ({
     stopRaceLoop();
     const { docB } = get();
     const ws = useWorkspaceStore.getState();
+    ws.updateDocumentMeta({
+      name: docB.name,
+      description: docB.description ?? '',
+      seed: docB.seed,
+    });
     ws.dispatchCommand({ type: 'replace-graph', graph: cloneGraph(docB.graph) });
+    ws.clearSelection();
+    useSimulationStore.getState().reset(docB.seed);
     ws.fitToView();
     set({ viewMode: 'single', isRunning: false });
     ws.showToast('success', TRANSLATIONS[ws.locale].race.appliedToast);
