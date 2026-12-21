@@ -7,18 +7,19 @@ export function createStarterDocument(locale: 'ko' | 'en' = 'ko'): ArchDocument 
   const src = createNodeFromCatalog('traffic-source', { x: 48, y: 192 }, {
     id: 'n-src',
     label: locale === 'ko' ? '사용자 트래픽' : 'User Traffic',
-    configOverrides: { trafficRps: 180, trafficPattern: 'constant' },
+    configOverrides: { trafficRps: 120, trafficPattern: 'constant' },
   });
 
   const gw = createNodeFromCatalog('api-gateway', { x: 336, y: 192 }, {
     id: 'n-gw',
     locale,
+    configOverrides: { timeoutMs: 6000 },
   });
 
   const api = createNodeFromCatalog('api-server', { x: 624, y: 192 }, {
     id: 'n-api',
     locale,
-    configOverrides: { instances: 2 },
+    configOverrides: { instances: 2, timeoutMs: 5000 },
   });
 
   const cache = createNodeFromCatalog('cache-redis', { x: 960, y: 72 }, {
@@ -34,11 +35,24 @@ export function createStarterDocument(locale: 'ko' | 'en' = 'ko'): ArchDocument 
   const semCache = createNodeFromCatalog('semantic-cache', { x: 960, y: 312 }, {
     id: 'n-scache',
     locale,
+    configOverrides: { cacheHitRate: 0.4 },
   });
 
   const llm = createNodeFromCatalog('llm-gateway', { x: 1272, y: 312 }, {
     id: 'n-llm',
     locale,
+    configOverrides: {
+      llm: {
+        ttftMs: 280,
+        tpotMs: 5,
+        avgInputTokens: 1100,
+        avgOutputTokens: 260,
+        rpmLimit: 1800,
+        tpmLimit: 2500000,
+        inputCostPer1M: 1.25,
+        outputCostPer1M: 5.0,
+      },
+    },
   });
 
   return {
