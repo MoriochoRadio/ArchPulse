@@ -1,7 +1,7 @@
 {
   "name": "archpulse",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Executable System & AI Infrastructure Architecture Simulator on an Infinite Canvas",
   "scripts": {

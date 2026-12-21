@@ -176,8 +176,8 @@ export const TelemetryDock: React.FC = () => {
   const costReport = useMemo(() => estimateMonthlyCost(graph, snapshot), [graph, snapshot]);
   const compactEst =
     costReport.totalMonthlyUsd >= 10000
-      ? `$${(costReport.totalMonthlyUsd / 1000).toFixed(1)}k/mo`
-      : `$${Math.round(costReport.totalMonthlyUsd).toLocaleString()}/mo`;
+      ? `$${(costReport.totalMonthlyUsd / 1000).toFixed(1)}k`
+      : `$${Math.round(costReport.totalMonthlyUsd).toLocaleString()}`;
 
   const recentHistory: TelemetryPoint[] = snapshot.history.slice(-120);
 

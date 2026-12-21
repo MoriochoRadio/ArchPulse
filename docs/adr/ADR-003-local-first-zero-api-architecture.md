@@ -1,6 +1,6 @@
 # ADR-003: 100% 로컬 퍼스트(Zero-API) 아키텍처 및 규칙 기반 진단 엔진
 
-- **상태**: Proposed (Phase 0 Baseline)
+- **상태**: Accepted (Implemented in v0.1~v1.0)
 - **날짜**: 2026-12-20
 - **관련 요구사항**: `FR-402`, `FR-403`, `FR-601`~`FR-605`, `NFR-002`
 

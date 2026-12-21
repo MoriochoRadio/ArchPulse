@@ -24,6 +24,7 @@ export interface TranslationDictionary {
     clearChaos: string;
     singleMode: string;
     raceMode: string;
+    ioModalButton: string;
   };
   palette: {
     title: string;
@@ -166,6 +167,27 @@ export interface TranslationDictionary {
     appliedToast: string;
     optimizedToast: string;
   };
+  ioModal: {
+    title: string;
+    tabExport: string;
+    tabImport: string;
+    shareUrlTitle: string;
+    shareUrlDesc: string;
+    copyShareUrl: string;
+    downloadSection: string;
+    downloadJson: string;
+    downloadSvg: string;
+    downloadPng: string;
+    downloadMarkdown: string;
+    previewTitle: string;
+    copyText: string;
+    importMermaid: string;
+    importCompose: string;
+    importJson: string;
+    loadSample: string;
+    applyImport: string;
+    uploadJsonFile: string;
+  };
   toasts: {
     exported: string;
     imported: string;
@@ -174,6 +196,14 @@ export interface TranslationDictionary {
     blankCreated: string;
     duplicated: string;
     presetLoaded: string;
+    copiedToClipboard: string;
+    copiedShareUrl: string;
+    loadedFromUrl: string;
+    importedMermaid: string;
+    importedCompose: string;
+    exportedSvg: string;
+    exportedPng: string;
+    exportedMarkdown: string;
   };
   shortcuts: Array<{ keys: string; desc: string }>;
 }
@@ -201,6 +231,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       clearChaos: '카오스 해제',
       singleMode: '단일 캔버스',
       raceMode: 'A/B 레이스',
+      ioModalButton: '입출력 · 공유',
     },
     palette: {
       title: '노드 카탈로그',
@@ -349,6 +380,27 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       appliedToast: 'Variant B 아키텍처를 메인 캔버스에 적용했습니다.',
       optimizedToast: 'Variant B에 자동 최적화(시맨틱/Redis 캐시·서킷브레이커·이중화)를 적용했습니다.',
     },
+    ioModal: {
+      title: '내보내기 · 가져오기 · 공유',
+      tabExport: '내보내기 / 공유',
+      tabImport: '가져오기 (Mermaid / Compose / JSON)',
+      shareUrlTitle: '서버 없는 공유 링크 (URL Hash)',
+      shareUrlDesc: '현재 아키텍처를 URL에 직접 인코딩해 로그인·서버 없이 즉시 공유합니다.',
+      copyShareUrl: '공유 URL 복사',
+      downloadSection: '실무 파일 다운로드',
+      downloadJson: '.archpulse.json',
+      downloadSvg: '벡터 SVG',
+      downloadPng: '고해상도 PNG (2x)',
+      downloadMarkdown: 'Markdown 리포트',
+      previewTitle: '코드 · 리포트 미리보기',
+      copyText: '복사',
+      importMermaid: 'Mermaid Flowchart',
+      importCompose: 'docker-compose.yml',
+      importJson: 'ArchPulse JSON',
+      loadSample: '예시 불러오기',
+      applyImport: '캔버스로 가져오기',
+      uploadJsonFile: 'JSON 파일 선택',
+    },
     toasts: {
       exported: '.archpulse.json 파일로 저장했습니다.',
       imported: '아키텍처 문서를 불러왔습니다.',
@@ -357,6 +409,14 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       blankCreated: '새 빈 캔버스를 생성했습니다.',
       duplicated: '선택한 노드를 복제했습니다.',
       presetLoaded: '프리셋 불러옴',
+      copiedToClipboard: '클립보드에 복사했습니다.',
+      copiedShareUrl: '공유 링크(URL Hash)를 복사했습니다.',
+      loadedFromUrl: '공유 링크에서 아키텍처를 불러왔습니다.',
+      importedMermaid: 'Mermaid 다이어그램을 자동 배치해 불러왔습니다.',
+      importedCompose: 'docker-compose.yml 서비스를 분석해 불러왔습니다.',
+      exportedSvg: '벡터 SVG 다이어그램을 저장했습니다.',
+      exportedPng: '2x 고해상도 PNG 이미지를 저장했습니다.',
+      exportedMarkdown: 'Markdown 설계 리포트를 저장했습니다.',
     },
     shortcuts: [
       { keys: 'Space', desc: '시뮬레이션 실행 / 일시정지' },
@@ -390,6 +450,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       clearChaos: 'Clear Chaos',
       singleMode: 'Single',
       raceMode: 'A/B Race',
+      ioModalButton: 'Export / Share',
     },
     palette: {
       title: 'Node Catalog',
@@ -538,6 +599,27 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       appliedToast: 'Applied Variant B architecture to main workspace.',
       optimizedToast: 'Applied auto-optimizations (Cache, Circuit Breaker, Redundancy) to Variant B.',
     },
+    ioModal: {
+      title: 'Export · Import · Share',
+      tabExport: 'Export & Share',
+      tabImport: 'Import (Mermaid / Compose / JSON)',
+      shareUrlTitle: 'Serverless Shareable Link (URL Hash)',
+      shareUrlDesc: 'Encodes your architecture directly into the URL hash—zero backend or account required.',
+      copyShareUrl: 'Copy Share URL',
+      downloadSection: 'Download Artifacts',
+      downloadJson: '.archpulse.json',
+      downloadSvg: 'Vector SVG',
+      downloadPng: 'Hi-DPI PNG (2x)',
+      downloadMarkdown: 'Markdown Report',
+      previewTitle: 'Code & Report Preview',
+      copyText: 'Copy',
+      importMermaid: 'Mermaid Flowchart',
+      importCompose: 'docker-compose.yml',
+      importJson: 'ArchPulse JSON',
+      loadSample: 'Load Sample',
+      applyImport: 'Import to Canvas',
+      uploadJsonFile: 'Choose JSON File',
+    },
     toasts: {
       exported: 'Exported .archpulse.json file.',
       imported: 'Loaded architecture document.',
@@ -546,6 +628,14 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       blankCreated: 'Created a fresh blank canvas.',
       duplicated: 'Duplicated selected nodes.',
       presetLoaded: 'Loaded preset',
+      copiedToClipboard: 'Copied to clipboard.',
+      copiedShareUrl: 'Copied serverless Share URL to clipboard.',
+      loadedFromUrl: 'Loaded shared architecture from URL link.',
+      importedMermaid: 'Imported Mermaid diagram with layered auto-layout.',
+      importedCompose: 'Imported docker-compose.yml services onto canvas.',
+      exportedSvg: 'Downloaded vector SVG diagram.',
+      exportedPng: 'Downloaded 2x Hi-DPI PNG image.',
+      exportedMarkdown: 'Downloaded Markdown Architecture Report.',
     },
     shortcuts: [
       { keys: 'Space', desc: 'Play / Pause simulation' },

@@ -1,6 +1,6 @@
 # ADR-004: Zustand 상태 관리 및 불변 커맨드 패턴(Undo/Redo)
 
-- **상태**: Proposed (Phase 0 Baseline)
+- **상태**: Accepted (Implemented in v0.1~v1.0)
 - **날짜**: 2026-12-20
 - **관련 요구사항**: `FR-104`, `FR-501`, `FR-601`, `NFR-004`
 

@@ -1,6 +1,6 @@
 # ADR-002: 결정론적 고정 스텝(Fixed-Timestep) 하이브리드 시뮬레이션 엔진
 
-- **상태**: Proposed (Phase 0 Baseline)
+- **상태**: Accepted (Implemented in v0.2~v1.0)
 - **날짜**: 2026-12-20
 - **관련 요구사항**: `FR-301`~`FR-306`, `FR-502`, `NFR-003`, `NFR-004`
 

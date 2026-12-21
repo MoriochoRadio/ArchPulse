@@ -1,6 +1,6 @@
 # ADR-001: HTML5 Canvas 2D 커스텀 렌더링 엔진 채택
 
-- **상태**: Proposed (Phase 0 Baseline)
+- **상태**: Accepted (Implemented in v0.1~v1.0)
 - **날짜**: 2026-12-20
 - **관련 요구사항**: `FR-101`~`FR-105`, `FR-303`, `NFR-001`, `NFR-007`
 

@@ -1,8 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Activity,
   ChevronDown,
-  Download,
   FilePlus2,
   Flame,
   GitCompareArrows,
@@ -12,24 +11,24 @@ import {
   Play,
   Redo2,
   RotateCcw,
+  Share2,
   ShieldCheck,
   SkipForward,
   Sun,
   Undo2,
-  Upload,
 } from 'lucide-react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { BUILTIN_PRESETS } from '../../presets/presets';
-import { triggerJsonDownload } from '../../store/persistence';
 import { useRaceStore } from '../../store/raceStore';
 import { useSimulationStore, type SimSpeed } from '../../store/simulationStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
+import { ImportExportModal } from '../export/ImportExportModal';
 
 const SPEEDS: SimSpeed[] = [0.5, 1, 2, 4];
 
 export const StudioToolbar: React.FC = () => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [presetMenuOpen, setPresetMenuOpen] = useState(false);
+  const [ioModalOpen, setIoModalOpen] = useState(false);
 
   const document = useWorkspaceStore((s) => s.document);
   const canUndo = useWorkspaceStore((s) => s.history.past.length > 0);
@@ -40,12 +39,10 @@ export const StudioToolbar: React.FC = () => {
   const undo = useWorkspaceStore((s) => s.undo);
   const redo = useWorkspaceStore((s) => s.redo);
   const updateDocumentMeta = useWorkspaceStore((s) => s.updateDocumentMeta);
-  const importJsonString = useWorkspaceStore((s) => s.importJsonString);
   const loadPreset = useWorkspaceStore((s) => s.loadPreset);
   const newBlankCanvas = useWorkspaceStore((s) => s.newBlankCanvas);
   const toggleLocale = useWorkspaceStore((s) => s.toggleLocale);
   const toggleTheme = useWorkspaceStore((s) => s.toggleTheme);
-  const showToast = useWorkspaceStore((s) => s.showToast);
 
   const isRunning = useSimulationStore((s) => s.isRunning);
   const speed = useSimulationStore((s) => s.speed);
@@ -69,18 +66,6 @@ export const StudioToolbar: React.FC = () => {
     chaos.spikeActive ||
     chaos.globalTrafficMultiplier !== 1.0 ||
     Object.values(chaos.nodeChaos).some((c) => c.killed || c.addedLatencyMs > 0);
-
-  const handleExport = () => {
-    triggerJsonDownload(document);
-    showToast('success', t.toasts.exported);
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    file.text().then((raw) => importJsonString(raw));
-    e.target.value = '';
-  };
 
   const btnBase = isDark
     ? 'inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none transition-colors'
@@ -331,28 +316,13 @@ export const StudioToolbar: React.FC = () => {
 
         <div className={divider} />
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,.archpulse.json,application/json"
-          className="hidden"
-          onChange={handleFileChange}
-        />
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
-          title={t.toolbar.importJson}
-          className={btnBase}
+          onClick={() => setIoModalOpen(true)}
+          className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg bg-cyan-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 shadow-xs hover:bg-cyan-400 transition-colors"
         >
-          <Upload className="h-3.5 w-3.5 text-cyan-400" />
-        </button>
-        <button
-          type="button"
-          onClick={handleExport}
-          title={t.toolbar.exportJson}
-          className={btnBase}
-        >
-          <Download className="h-3.5 w-3.5 text-cyan-400" />
+          <Share2 className="h-3.5 w-3.5" />
+          <span>{t.toolbar.ioModalButton}</span>
         </button>
 
         <div className={divider} />
@@ -379,6 +349,8 @@ export const StudioToolbar: React.FC = () => {
           )}
         </button>
       </div>
+
+      <ImportExportModal open={ioModalOpen} onClose={() => setIoModalOpen(false)} />
     </header>
   );
 };
