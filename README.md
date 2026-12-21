@@ -4,7 +4,7 @@
 >
 > 무한 캔버스 위에 시스템과 AI 인프라 아키텍처를 그리면 **실시간으로 트래픽·병목·장애 전파·토큰/인프라 비용까지 시뮬레이션**하는 100% 로컬 퍼스트(Zero-API) 인터랙티브 아키텍처 스튜디오
 
-[![Phase](https://img.shields.io/badge/Release-v0.2.0%20Live%20Sim%20%26%20Chaos-10b981)]()
+[![Phase](https://img.shields.io/badge/Release-v0.3.0%20AI%20Infra%20%7C%20Linter%20%7C%20A%2FB%20Race-8b5cf6)]()
 [![Stack](https://img.shields.io/badge/Stack-React%20%7C%20TypeScript%20%7C%20Vite%20%7C%20HTML5%20Canvas-0ea5e9)]()
 [![License](https://img.shields.io/badge/License-MIT-10b981)](LICENSE)
 
@@ -43,8 +43,8 @@ ArchPulse는 체계적인 소프트웨어 공학 방법론(하이브리드 SDLC:
 | **Phase 0** | 저장소·형상관리 거버넌스 수립 및 정식 설계 산출물 베이스라인 완성 | 완료 (`PR #2`) |
 | **v0.1** | 코어 무한 캔버스, 17종 노드 팔레트, Undo/Redo, JSON 저장/불러오기, 한/영 i18n, 테마 | 완료 (`v0.1.0`) |
 | **v0.2** | 결정론적 시뮬레이션 엔진, 실시간 패킷 애니메이션, 카오스 주입, 텔레메트리 차트 | 완료 (`v0.2.0`) |
-| **v0.3** | AI/LLM 인프라 노드, 12대 로컬 아키텍처 린터, 비용 모델, A/B 분할 레이스 모드 | 다음 단계 |
-| **v1.0** | Mermaid/Docker Compose 입출력, SVG/PNG/Markdown 리포트, CI/CD & GitHub Pages 배포 | 예정 |
+| **v0.3** | AI/LLM 인프라 프리셋, 12대 로컬 아키텍처 린터, 월간 토큰/인프라 비용, A/B 분할 레이스 | 완료 (`v0.3.0`) |
+| **v1.0** | Mermaid/Docker Compose 입출력, SVG/PNG/Markdown 리포트, CI/CD & GitHub Pages 배포 | 다음 단계 |
 
 ---
 
