@@ -2,7 +2,9 @@ import React, { useEffect } from 'react';
 import { ArchitectureCanvas } from './features/canvas/ArchitectureCanvas';
 import { InspectorPanel } from './features/inspector/InspectorPanel';
 import { NodePalette } from './features/palette/NodePalette';
+import { TelemetryDock } from './features/telemetry/TelemetryDock';
 import { StudioToolbar } from './features/toolbar/StudioToolbar';
+import { useSimulationStore } from './store/simulationStore';
 import { useWorkspaceStore } from './store/workspaceStore';
 
 export const App: React.FC = () => {
@@ -20,7 +22,7 @@ export const App: React.FC = () => {
     }
   }, [theme]);
 
-  // Global Studio keyboard shortcuts (FR-104, FR-107)
+  // Global Studio keyboard shortcuts (FR-104, FR-107, FR-301)
   useEffect(() => {
     const isEditableTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof HTMLElement)) return false;
@@ -32,8 +34,19 @@ export const App: React.FC = () => {
       if (isEditableTarget(e.target)) return;
 
       const store = useWorkspaceStore.getState();
+      const sim = useSimulationStore.getState();
       const ctrl = e.ctrlKey || e.metaKey;
 
+      if (e.code === 'Space' && !ctrl) {
+        e.preventDefault();
+        sim.togglePlay();
+        return;
+      }
+      if (!ctrl && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        sim.reset();
+        return;
+      }
       if (ctrl && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) {
@@ -97,7 +110,10 @@ export const App: React.FC = () => {
       <StudioToolbar />
       <main className="relative flex flex-1 min-h-0 overflow-hidden">
         <NodePalette />
-        <ArchitectureCanvas />
+        <div className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
+          <ArchitectureCanvas />
+          <TelemetryDock />
+        </div>
         <InspectorPanel />
 
         {toast && (

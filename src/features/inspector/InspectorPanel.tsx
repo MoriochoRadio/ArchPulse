@@ -3,8 +3,12 @@ import {
   AlignHorizontalJustifyCenter,
   AlignVerticalJustifyCenter,
   Copy,
+  Droplets,
+  Flame,
+  HeartPulse,
   Layers,
   ShieldAlert,
+  Skull,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -17,6 +21,7 @@ import {
   type TrafficPattern,
 } from '../../core';
 import { TRANSLATIONS } from '../../i18n/translations';
+import { useSimulationStore } from '../../store/simulationStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
 interface NumberFieldProps {
@@ -75,6 +80,12 @@ export const InspectorPanel: React.FC = () => {
   const deleteSelection = useWorkspaceStore((s) => s.deleteSelection);
   const duplicateSelection = useWorkspaceStore((s) => s.duplicateSelection);
   const alignSelectedNodes = useWorkspaceStore((s) => s.alignSelectedNodes);
+
+  const simSnapshot = useSimulationStore((s) => s.snapshot);
+  const toggleKillNode = useSimulationStore((s) => s.toggleKillNode);
+  const setNodeLatencyInjection = useSimulationStore((s) => s.setNodeLatencyInjection);
+  const flushCacheNode = useSimulationStore((s) => s.flushCacheNode);
+  const setGlobalTrafficMultiplier = useSimulationStore((s) => s.setGlobalTrafficMultiplier);
 
   const t = TRANSLATIONS[locale];
   const isDark = theme === 'dark';
@@ -173,6 +184,150 @@ export const InspectorPanel: React.FC = () => {
             </label>
             <p className="text-[11px] leading-relaxed text-slate-500">{entry.description[locale]}</p>
           </div>
+
+          {/* Live Node Telemetry Card (visible when simulation has stepped) */}
+          {simSnapshot.tick > 0 && simSnapshot.nodeStats[selectedNode.id] && (() => {
+            const st = simSnapshot.nodeStats[selectedNode.id]!;
+            return (
+              <div
+                className={`rounded-xl border p-3 space-y-2 ${
+                  isDark
+                    ? 'border-cyan-500/25 bg-slate-900/80'
+                    : 'border-cyan-200 bg-cyan-50/50'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
+                    {t.inspector.liveMetricsSection}
+                  </span>
+                  <span
+                    className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      st.killed
+                        ? 'bg-rose-500/20 text-rose-300'
+                        : st.circuitBreakerState !== 'CLOSED'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-emerald-500/15 text-emerald-300'
+                    }`}
+                  >
+                    {st.killed ? 'OFFLINE' : `CB: ${st.circuitBreakerState}`}
+                  </span>
+                </div>
+                <div className="font-mono-num grid grid-cols-2 gap-1.5 text-[11px]">
+                  <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
+                    <span className="text-slate-400">RPS</span>
+                    <span>{st.incomingRps.toFixed(1)}</span>
+                  </div>
+                  <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
+                    <span className="text-slate-400">Load</span>
+                    <span
+                      className={
+                        st.utilization >= 0.9
+                          ? 'text-rose-400'
+                          : st.utilization >= 0.7
+                            ? 'text-amber-400'
+                            : 'text-emerald-400'
+                      }
+                    >
+                      {Math.round(st.utilization * 100)}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
+                    <span className="text-slate-400">Lat</span>
+                    <span>{Math.round(st.effectiveLatencyMs)}ms</span>
+                  </div>
+                  <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
+                    <span className="text-slate-400">Err</span>
+                    <span className={st.errorRate >= 0.05 ? 'text-rose-400' : 'text-slate-200'}>
+                      {(st.errorRate * 100).toFixed(1)}%
+                    </span>
+                  </div>
+                  {st.maxQueueSize > 0 && (
+                    <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
+                      <span className="text-slate-400">Queue</span>
+                      <span>
+                        {Math.round(st.queueDepth)}/{st.maxQueueSize}
+                      </span>
+                    </div>
+                  )}
+                  {st.estimatedTokensPerSec > 0 && (
+                    <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
+                      <span className="text-violet-300">Tok/s</span>
+                      <span className="text-violet-300">{st.estimatedTokensPerSec.toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Chaos Engineering Panel (FR-306) */}
+          {(() => {
+            const nc = simSnapshot.chaos.nodeChaos[selectedNode.id];
+            const isKilled = nc?.killed ?? false;
+            const addedLat = nc?.addedLatencyMs ?? 0;
+
+            return (
+              <div className={`space-y-2.5 border-t pt-3.5 ${sectionBorder}`}>
+                <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-rose-400">
+                  <Flame className="h-3.5 w-3.5" />
+                  {t.inspector.chaosSection}
+                </h3>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleKillNode(selectedNode.id)}
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      isKilled
+                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                        : 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                    }`}
+                  >
+                    {isKilled ? <HeartPulse className="h-3.5 w-3.5" /> : <Skull className="h-3.5 w-3.5" />}
+                    <span>{isKilled ? t.inspector.reviveNode : t.inspector.killNode}</span>
+                  </button>
+                </div>
+
+                {selectedNode.kind !== 'traffic-source' && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-400">{t.inspector.injectLatency}</span>
+                      <span className="font-mono-num text-amber-400">+{addedLat}ms</span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {[0, 250, 800, 2000].map((ms) => (
+                        <button
+                          key={ms}
+                          type="button"
+                          onClick={() => setNodeLatencyInjection(selectedNode.id, ms)}
+                          className={`font-mono-num rounded-md border py-1 text-[10px] font-semibold transition-colors ${
+                            addedLat === ms
+                              ? 'border-amber-500/60 bg-amber-500/20 text-amber-300'
+                              : isDark
+                                ? 'border-slate-800 bg-slate-900 text-slate-400 hover:bg-slate-800'
+                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          {ms === 0 ? '0ms' : `+${ms}`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {isCacheNode && (
+                  <button
+                    type="button"
+                    onClick={() => flushCacheNode(selectedNode.id)}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition-colors"
+                  >
+                    <Droplets className="h-3.5 w-3.5" />
+                    <span>{t.inspector.flushCache}</span>
+                  </button>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Traffic Source specialized config */}
           {selectedNode.kind === 'traffic-source' ? (
@@ -740,6 +895,23 @@ export const InspectorPanel: React.FC = () => {
             isDark={isDark}
             onChange={(val) => updateDocumentMeta({ seed: Math.trunc(val) })}
           />
+          <label className="block space-y-1.5 pt-1">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-medium text-slate-400">{t.inspector.globalLoadMultiplier}</span>
+              <span className="font-mono-num font-semibold text-cyan-400">
+                ×{simSnapshot.chaos.globalTrafficMultiplier.toFixed(1)}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0.2}
+              max={5.0}
+              step={0.1}
+              value={simSnapshot.chaos.globalTrafficMultiplier}
+              onChange={(e) => setGlobalTrafficMultiplier(parseFloat(e.target.value))}
+              className="w-full accent-cyan-500 cursor-pointer"
+            />
+          </label>
         </div>
 
         {/* Summary Metrics */}

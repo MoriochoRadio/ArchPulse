@@ -27,6 +27,7 @@ import {
   type CameraState,
 } from '../canvas/viewport';
 import { TRANSLATIONS, type Locale } from '../i18n/translations';
+import { getPresetById } from '../presets/presets';
 import {
   loadPreferences,
   loadStoredDocument,
@@ -80,6 +81,7 @@ export interface WorkspaceState {
   // Document lifecycle
   updateDocumentMeta: (patch: { name?: string; description?: string; seed?: number }) => void;
   importJsonString: (raw: string) => boolean;
+  loadPreset: (presetId: string) => void;
   resetToStarter: () => void;
   newBlankCanvas: () => void;
 
@@ -365,6 +367,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     get().fitToView();
     showToast('success', TRANSLATIONS[locale].toasts.imported);
     return true;
+  },
+
+  loadPreset: (presetId) => {
+    const preset = getPresetById(presetId);
+    if (!preset) return;
+    const { locale, showToast } = get();
+    const doc = preset.build(locale);
+    saveStoredDocument(doc);
+    set({
+      document: doc,
+      history: createHistoryState(),
+      selectedNodeIds: [],
+      selectedEdgeId: null,
+    });
+    get().fitToView();
+    showToast('info', `${TRANSLATIONS[locale].toasts.presetLoaded}: ${doc.name}`);
   },
 
   resetToStarter: () => {
