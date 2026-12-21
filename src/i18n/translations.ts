@@ -22,6 +22,8 @@ export interface TranslationDictionary {
     spikeOn: string;
     spikeOff: string;
     clearChaos: string;
+    singleMode: string;
+    raceMode: string;
   };
   palette: {
     title: string;
@@ -115,6 +117,54 @@ export interface TranslationDictionary {
     idleHint: string;
     activeQueues: string;
     rateLimited429: string;
+    estMonthly: string;
+  };
+  linter: {
+    tabLabel: string;
+    healthScore: string;
+    errors: string;
+    warnings: string;
+    infos: string;
+    filterAll: string;
+    allClean: string;
+    allCleanSub: string;
+    highlightNodes: string;
+    inspectFix: string;
+  };
+  cost: {
+    tabLabel: string;
+    propsTabLabel: string;
+    totalMonthly: string;
+    infra: string;
+    llmTokens: string;
+    per1MReq: string;
+    runForTokensHint: string;
+    nodeBreakdown: string;
+  };
+  race: {
+    title: string;
+    subtitle: string;
+    startRace: string;
+    pauseRace: string;
+    resetRace: string;
+    loadLlmPreset: string;
+    cloneFromMain: string;
+    applyBToMain: string;
+    exitRace: string;
+    variantA: string;
+    variantB: string;
+    winnerB: string;
+    winnerA: string;
+    winnerTie: string;
+    p99Compare: string;
+    errorCompare: string;
+    throughputCompare: string;
+    costCompare: string;
+    healthCompare: string;
+    overlayChartTitle: string;
+    quickOptimizeB: string;
+    appliedToast: string;
+    optimizedToast: string;
   };
   toasts: {
     exported: string;
@@ -149,6 +199,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       spikeOn: '스파이크 ×5 활성',
       spikeOff: '스파이크 ×5',
       clearChaos: '카오스 해제',
+      singleMode: '단일 캔버스',
+      raceMode: 'A/B 레이스',
     },
     palette: {
       title: '노드 카탈로그',
@@ -238,16 +290,64 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     },
     telemetry: {
       title: '실시간 텔레메트리',
-      ingressRps: '유입 RPS',
+      ingressRps: '유입',
       successRate: '성공률',
       errorRate: '오류율',
-      latencyTitle: '지연시간 (P50 / P95 / P99 ms)',
+      latencyTitle: '지연시간 (ms)',
       throughputTitle: '처리량 · 오류 (RPS)',
       eventLogTitle: '이벤트 타임라인',
       noEvents: '아직 발생한 장애/상태 이벤트가 없습니다.',
       idleHint: '상단 ▶ 실행 버튼 또는 Space를 눌러 라이브 시뮬레이션을 시작하세요.',
-      activeQueues: '대기 큐',
-      rateLimited429: '429 제한',
+      activeQueues: '큐',
+      rateLimited429: '429',
+      estMonthly: '월 추정',
+    },
+    linter: {
+      tabLabel: '진단',
+      healthScore: '아키텍처 건강도',
+      errors: '오류',
+      warnings: '경고',
+      infos: '제안',
+      filterAll: '전체',
+      allClean: '감지된 아키텍처 결함이 없습니다!',
+      allCleanSub: '12대 정적·동적 린터 규칙을 모두 통과했습니다.',
+      highlightNodes: '노드 선택',
+      inspectFix: '속성 수정',
+    },
+    cost: {
+      tabLabel: '비용',
+      propsTabLabel: '속성',
+      totalMonthly: '월간 추정 비용',
+      infra: '인프라',
+      llmTokens: 'LLM 토큰',
+      per1MReq: '100만 요청당 단가',
+      runForTokensHint: '▶ 시뮬레이션을 실행하면 실시간 RPS 기반 LLM 토큰 비용이 합산됩니다.',
+      nodeBreakdown: '노드별 비용 비중',
+    },
+    race: {
+      title: 'A/B 분할 비교 레이스',
+      subtitle: '동일 시드(Seed) · 동일 트래픽 · 동일 카오스 조건에서 두 구조를 공정하게 대결합니다.',
+      startRace: '레이스 시작',
+      pauseRace: '일시정지',
+      resetRace: '리셋',
+      loadLlmPreset: 'LLM 캐시 A/B 데모',
+      cloneFromMain: '현재 보드 복제',
+      applyBToMain: 'B안을 메인에 적용',
+      exitRace: '단일 모드로',
+      variantA: 'Variant A (기준안)',
+      variantB: 'Variant B (개선 후보)',
+      winnerB: 'Variant B 우세',
+      winnerA: 'Variant A 우세',
+      winnerTie: '동률 (TIE)',
+      p99Compare: 'P99 지연시간',
+      errorCompare: '오류율',
+      throughputCompare: '성공 처리량',
+      costCompare: '월 추정 비용',
+      healthCompare: '린터 건강도',
+      overlayChartTitle: '실시간 P99 지연 오버레이 (실선 A vs 점선 B)',
+      quickOptimizeB: 'B안 자동 최적화 (캐시/CB/이중화)',
+      appliedToast: 'Variant B 아키텍처를 메인 캔버스에 적용했습니다.',
+      optimizedToast: 'Variant B에 자동 최적화(시맨틱/Redis 캐시·서킷브레이커·이중화)를 적용했습니다.',
     },
     toasts: {
       exported: '.archpulse.json 파일로 저장했습니다.',
@@ -288,6 +388,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       spikeOn: 'Spike ×5 Active',
       spikeOff: 'Spike ×5',
       clearChaos: 'Clear Chaos',
+      singleMode: 'Single',
+      raceMode: 'A/B Race',
     },
     palette: {
       title: 'Node Catalog',
@@ -377,16 +479,64 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     },
     telemetry: {
       title: 'Live Telemetry',
-      ingressRps: 'Ingress RPS',
-      successRate: 'Success',
+      ingressRps: 'In',
+      successRate: 'OK',
       errorRate: 'Error Rate',
-      latencyTitle: 'Latency (P50 / P95 / P99 ms)',
+      latencyTitle: 'Latency (ms)',
       throughputTitle: 'Throughput & Errors (RPS)',
       eventLogTitle: 'Event Timeline',
       noEvents: 'No fault or state transition events yet.',
       idleHint: 'Click ▶ Run above or press Space to launch live traffic simulation.',
-      activeQueues: 'Queued',
-      rateLimited429: '429 Limited',
+      activeQueues: 'Q',
+      rateLimited429: '429',
+      estMonthly: 'Est',
+    },
+    linter: {
+      tabLabel: 'Lint',
+      healthScore: 'Architecture Health',
+      errors: 'Err',
+      warnings: 'Warn',
+      infos: 'Info',
+      filterAll: 'All',
+      allClean: 'No architecture issues detected!',
+      allCleanSub: 'Passed all 12 static & dynamic linter rules.',
+      highlightNodes: 'Select Nodes',
+      inspectFix: 'Fix Props',
+    },
+    cost: {
+      tabLabel: 'Cost',
+      propsTabLabel: 'Props',
+      totalMonthly: 'Estimated Monthly Spend',
+      infra: 'Infra',
+      llmTokens: 'LLM Tokens',
+      per1MReq: 'Cost / 1M Requests',
+      runForTokensHint: 'Click ▶ Run to project live RPS-based monthly LLM token spend.',
+      nodeBreakdown: 'Per-Node Breakdown',
+    },
+    race: {
+      title: 'A/B Split-Screen Race',
+      subtitle: 'Identical Seed, traffic pattern, and chaos bursts for fair side-by-side comparison.',
+      startRace: 'Start Race',
+      pauseRace: 'Pause',
+      resetRace: 'Reset',
+      loadLlmPreset: 'LLM Cache A/B Demo',
+      cloneFromMain: 'Clone Current',
+      applyBToMain: 'Apply B to Main',
+      exitRace: 'Exit Race',
+      variantA: 'Variant A (Baseline)',
+      variantB: 'Variant B (Candidate)',
+      winnerB: 'Variant B Wins',
+      winnerA: 'Variant A Wins',
+      winnerTie: 'Tie',
+      p99Compare: 'P99 Latency',
+      errorCompare: 'Error Rate',
+      throughputCompare: 'Success RPS',
+      costCompare: 'Est. Monthly Cost',
+      healthCompare: 'Linter Score',
+      overlayChartTitle: 'Live P99 Latency Overlay (Solid A vs Dashed B)',
+      quickOptimizeB: 'Auto-Optimize B (Cache/CB/Scale)',
+      appliedToast: 'Applied Variant B architecture to main workspace.',
+      optimizedToast: 'Applied auto-optimizations (Cache, Circuit Breaker, Redundancy) to Variant B.',
     },
     toasts: {
       exported: 'Exported .archpulse.json file.',

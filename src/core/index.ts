@@ -8,3 +8,7 @@ export * from './simulation/prng';
 export * from './simulation/types';
 export * from './simulation/metrics';
 export * from './simulation/engine';
+export * from './linter/types';
+export * from './linter/localLinter';
+export * from './cost/costEstimator';
+export * from './simulation/race';

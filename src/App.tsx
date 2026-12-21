@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
 import { ArchitectureCanvas } from './features/canvas/ArchitectureCanvas';
-import { InspectorPanel } from './features/inspector/InspectorPanel';
+import { RightStudioSidebar } from './features/inspector/RightStudioSidebar';
 import { NodePalette } from './features/palette/NodePalette';
+import { RaceWorkspace } from './features/race/RaceWorkspace';
 import { TelemetryDock } from './features/telemetry/TelemetryDock';
 import { StudioToolbar } from './features/toolbar/StudioToolbar';
+import { useRaceStore } from './store/raceStore';
 import { useSimulationStore } from './store/simulationStore';
 import { useWorkspaceStore } from './store/workspaceStore';
 
@@ -11,6 +13,7 @@ export const App: React.FC = () => {
   const theme = useWorkspaceStore((s) => s.theme);
   const toast = useWorkspaceStore((s) => s.toast);
   const clearToast = useWorkspaceStore((s) => s.clearToast);
+  const viewMode = useRaceStore((s) => s.viewMode);
 
   // Sync dark/light class onto <html>
   useEffect(() => {
@@ -35,18 +38,30 @@ export const App: React.FC = () => {
 
       const store = useWorkspaceStore.getState();
       const sim = useSimulationStore.getState();
+      const race = useRaceStore.getState();
       const ctrl = e.ctrlKey || e.metaKey;
 
       if (e.code === 'Space' && !ctrl) {
         e.preventDefault();
-        sim.togglePlay();
+        if (race.viewMode === 'race') {
+          race.togglePlay();
+        } else {
+          sim.togglePlay();
+        }
         return;
       }
       if (!ctrl && e.key.toLowerCase() === 'r') {
         e.preventDefault();
-        sim.reset();
+        if (race.viewMode === 'race') {
+          race.reset();
+        } else {
+          sim.reset();
+        }
         return;
       }
+
+      if (race.viewMode === 'race') return;
+
       if (ctrl && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) {
@@ -109,12 +124,18 @@ export const App: React.FC = () => {
     <div className="flex h-screen w-screen flex-col overflow-hidden">
       <StudioToolbar />
       <main className="relative flex flex-1 min-h-0 overflow-hidden">
-        <NodePalette />
-        <div className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
-          <ArchitectureCanvas />
-          <TelemetryDock />
-        </div>
-        <InspectorPanel />
+        {viewMode === 'race' ? (
+          <RaceWorkspace />
+        ) : (
+          <>
+            <NodePalette />
+            <div className="flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
+              <ArchitectureCanvas />
+              <TelemetryDock />
+            </div>
+            <RightStudioSidebar />
+          </>
+        )}
 
         {toast && (
           <div className="pointer-events-auto fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
