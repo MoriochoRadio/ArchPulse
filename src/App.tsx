@@ -1,10 +1,14 @@
 import React, { useEffect } from 'react';
 import { ArchitectureCanvas } from './features/canvas/ArchitectureCanvas';
 import { RightStudioSidebar } from './features/inspector/RightStudioSidebar';
+import { GuidedTourOverlay } from './features/onboarding/GuidedTourOverlay';
+import { HelpModal } from './features/onboarding/HelpModal';
+import { WelcomeModal } from './features/onboarding/WelcomeModal';
 import { NodePalette } from './features/palette/NodePalette';
 import { RaceWorkspace } from './features/race/RaceWorkspace';
 import { TelemetryDock } from './features/telemetry/TelemetryDock';
 import { StudioToolbar } from './features/toolbar/StudioToolbar';
+import { useOnboardingStore } from './store/onboardingStore';
 import { useRaceStore } from './store/raceStore';
 import { useSimulationStore } from './store/simulationStore';
 import { useWorkspaceStore } from './store/workspaceStore';
@@ -39,7 +43,28 @@ export const App: React.FC = () => {
       const store = useWorkspaceStore.getState();
       const sim = useSimulationStore.getState();
       const race = useRaceStore.getState();
+      const onboarding = useOnboardingStore.getState();
       const ctrl = e.ctrlKey || e.metaKey;
+
+      if (e.key === 'Escape') {
+        if (onboarding.helpOpen) {
+          onboarding.closeHelp();
+          return;
+        }
+        if (onboarding.welcomeOpen) {
+          onboarding.dismissWelcome();
+          return;
+        }
+      }
+
+      if (!ctrl && e.key === '?') {
+        e.preventDefault();
+        onboarding.openHelp();
+        return;
+      }
+
+      // Pause global shortcuts while Welcome or Help modal is open
+      if (onboarding.welcomeOpen || onboarding.helpOpen) return;
 
       if (e.code === 'Space' && !ctrl) {
         e.preventDefault();
@@ -120,6 +145,8 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  const isDark = theme === 'dark';
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden">
       <StudioToolbar />
@@ -142,19 +169,31 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={clearToast}
-              className={`rounded-xl border px-4 py-2 text-xs font-medium shadow-2xl backdrop-blur-md transition-all ${
-                toast.type === 'error'
-                  ? 'border-rose-500/40 bg-rose-950/90 text-rose-200'
-                  : toast.type === 'success'
-                    ? 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200'
-                    : 'border-cyan-500/40 bg-slate-900/90 text-cyan-200'
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium shadow-2xl backdrop-blur-md transition-all ${
+                isDark
+                  ? 'border-white/[0.12] bg-[#15171c]/95 text-neutral-100'
+                  : 'border-neutral-200 bg-white/95 text-neutral-900'
               }`}
             >
-              {toast.message}
+              <span
+                className={`h-2 w-2 rounded-full shrink-0 ${
+                  toast.type === 'error'
+                    ? 'bg-rose-500'
+                    : toast.type === 'success'
+                      ? 'bg-emerald-500'
+                      : 'bg-blue-500'
+                }`}
+              />
+              <span>{toast.message}</span>
             </button>
           </div>
         )}
       </main>
+
+      {/* First-Time Onboarding, Guided Tour & Quick Guide */}
+      <WelcomeModal />
+      <GuidedTourOverlay />
+      <HelpModal />
     </div>
   );
 };

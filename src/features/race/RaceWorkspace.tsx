@@ -16,7 +16,6 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import { RaceCanvasPane } from './RaceCanvasPane';
 
 function formatMoney(n: number): string {
-  if (Math.abs(n) >= 100000) return `$${(n / 1000).toFixed(1)}k`;
   if (Math.abs(n) >= 10000) return `$${(n / 1000).toFixed(1)}k`;
   return `$${Math.round(n).toLocaleString()}`;
 }
@@ -65,12 +64,12 @@ const OverlayCompareChart: React.FC<OverlayChartProps> = ({
 
   return (
     <div
-      className={`rounded-xl border p-2.5 ${
-        isDark ? 'border-slate-800 bg-slate-950/70' : 'border-slate-200 bg-slate-50'
+      className={`rounded-lg border p-2.5 ${
+        isDark ? 'border-white/[0.08] bg-[#0e0f13]' : 'border-neutral-200 bg-neutral-50'
       }`}
     >
       <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
-        <span className={`font-semibold truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+        <span className={`font-medium truncate ${isDark ? 'text-neutral-300' : 'text-neutral-700'}`}>
           {title}
         </span>
         <div className="font-mono-num flex items-center gap-3 shrink-0">
@@ -92,7 +91,7 @@ const OverlayCompareChart: React.FC<OverlayChartProps> = ({
             y1={padT + plotH * r}
             x2={padL + plotW}
             y2={padT + plotH * r}
-            stroke={isDark ? '#1e293b' : '#e2e8f0'}
+            stroke={isDark ? '#222530' : '#e5e5e5'}
             strokeWidth="1"
             strokeDasharray="3 3"
           />
@@ -100,16 +99,16 @@ const OverlayCompareChart: React.FC<OverlayChartProps> = ({
         {seriesA.length > 1 && (
           <polyline
             fill="none"
-            stroke="#fb7185"
-            strokeWidth="2"
+            stroke="#f43f5e"
+            strokeWidth="1.75"
             points={toPoints(seriesA)}
           />
         )}
         {seriesB.length > 1 && (
           <polyline
             fill="none"
-            stroke="#34d399"
-            strokeWidth="2"
+            stroke="#10b981"
+            strokeWidth="1.75"
             strokeDasharray="6 3"
             points={toPoints(seriesB)}
           />
@@ -144,24 +143,34 @@ export const RaceWorkspace: React.FC = () => {
   const histA = snapshot.snapshotA.history.slice(-120);
   const histB = snapshot.snapshotB.history.slice(-120);
 
+  const secondaryBtn = `inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+    isDark
+      ? 'border-white/[0.1] bg-[#0e0f13] text-neutral-300 hover:bg-white/[0.06] hover:text-white'
+      : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900'
+  }`;
+
+  const cardClass = `rounded-lg border px-3 py-2 ${
+    isDark ? 'border-white/[0.08] bg-[#0e0f13]' : 'border-neutral-200 bg-neutral-50'
+  }`;
+
   const deltaBadge = (val: number, lowerIsBetter: boolean, suffix: string) => {
     const improved = lowerIsBetter ? val < -0.5 : val > 0.5;
     const worse = lowerIsBetter ? val > 0.5 : val < -0.5;
     const sign = val > 0 ? '+' : '';
     return (
       <span
-        className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold ${
+        className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-semibold ${
           improved
             ? isDark
-              ? 'bg-emerald-500/20 text-emerald-300'
-              : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+              ? 'bg-emerald-500/15 text-emerald-300'
+              : 'bg-emerald-100 text-emerald-800'
             : worse
               ? isDark
-                ? 'bg-rose-500/20 text-rose-300'
-                : 'bg-rose-100 text-rose-800 border border-rose-300'
+                ? 'bg-rose-500/15 text-rose-300'
+                : 'bg-rose-100 text-rose-800'
               : isDark
-                ? 'bg-slate-700/60 text-slate-300'
-                : 'bg-slate-200 text-slate-700'
+                ? 'bg-white/[0.06] text-neutral-400'
+                : 'bg-neutral-200 text-neutral-700'
         }`}
       >
         {sign}
@@ -177,18 +186,26 @@ export const RaceWorkspace: React.FC = () => {
       <div
         className={`shrink-0 border-b px-4 py-2.5 space-y-2.5 ${
           isDark
-            ? 'border-slate-800 bg-gradient-to-r from-[#0e1526] via-[#11192e] to-[#0e1526] text-slate-100'
-            : 'border-slate-200 bg-slate-50 text-slate-900'
+            ? 'border-white/[0.08] bg-[#131418] text-neutral-100'
+            : 'border-neutral-200 bg-white text-neutral-900'
         }`}
       >
         {/* Row 1: Race Controls + Winner Badge */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${
-                isDark
-                  ? 'bg-violet-500/20 border-violet-500/40 text-violet-300'
-                  : 'bg-violet-100 border-violet-300 text-violet-800'
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                sb.winner === 'B'
+                  ? isDark
+                    ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                  : sb.winner === 'A'
+                    ? isDark
+                      ? 'border-rose-500/35 bg-rose-500/15 text-rose-300'
+                      : 'border-rose-300 bg-rose-50 text-rose-800'
+                    : isDark
+                      ? 'border-white/[0.1] bg-white/[0.04] text-neutral-300'
+                      : 'border-neutral-300 bg-neutral-100 text-neutral-700'
               }`}
             >
               <Trophy className="h-3.5 w-3.5" />
@@ -198,7 +215,11 @@ export const RaceWorkspace: React.FC = () => {
                   ? t.race.winnerA
                   : t.race.winnerTie}
             </span>
-            <span className={`font-mono-num text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            <span
+              className={`font-mono-num text-[11px] ${
+                isDark ? 'text-neutral-500' : 'text-neutral-500'
+              }`}
+            >
               Seed: {snapshot.seed} · T={snapshot.simTimeSec.toFixed(1)}s
             </span>
           </div>
@@ -207,25 +228,19 @@ export const RaceWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={togglePlay}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                 isRunning
-                  ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                  : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                  ? 'bg-amber-500 text-neutral-950 hover:bg-amber-400'
+                  : isDark
+                    ? 'bg-neutral-100 text-neutral-950 hover:bg-white'
+                    : 'bg-neutral-900 text-white hover:bg-neutral-800'
               }`}
             >
               {isRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               <span>{isRunning ? t.race.pauseRace : t.race.startRace}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={reset}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
-                isDark
-                  ? 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-              }`}
-            >
+            <button type="button" onClick={reset} className={secondaryBtn}>
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{t.race.resetRace}</span>
             </button>
@@ -233,61 +248,41 @@ export const RaceWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={toggleGlobalSpike}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                 spikeActive
-                  ? 'border-rose-500 bg-rose-500 text-white animate-pulse'
+                  ? 'border-rose-500 bg-rose-600 text-white'
                   : isDark
-                    ? 'border-rose-500/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                    : 'border-rose-300 bg-rose-100 text-rose-800 hover:bg-rose-200'
+                    ? 'border-white/[0.1] bg-[#0e0f13] text-neutral-300 hover:border-rose-500/40 hover:text-rose-300'
+                    : 'border-neutral-300 bg-white text-neutral-700 hover:border-rose-300 hover:text-rose-700'
               }`}
             >
-              <Flame className="h-3.5 w-3.5" />
+              <Flame className={`h-3.5 w-3.5 ${spikeActive ? '' : 'text-rose-500'}`} />
               <span>{spikeActive ? t.toolbar.spikeOn : t.toolbar.spikeOff}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={loadLlmCacheRaceDemo}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
-                isDark
-                  ? 'border-violet-500/40 bg-violet-500/15 text-violet-300 hover:bg-violet-500/25'
-                  : 'border-violet-300 bg-violet-100 text-violet-800 hover:bg-violet-200'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
+            <button type="button" onClick={loadLlmCacheRaceDemo} className={secondaryBtn}>
+              <Sparkles className="h-3.5 w-3.5 text-violet-500" />
               <span>{t.race.loadLlmPreset}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={cloneMainIntoRace}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
-                isDark
-                  ? 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-              }`}
-            >
+            <button type="button" onClick={cloneMainIntoRace} className={secondaryBtn}>
               <Copy className="h-3.5 w-3.5" />
               <span>{t.race.cloneFromMain}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={autoOptimizeVariantB}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
-                isDark
-                  ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25'
-                  : 'border-cyan-400 bg-cyan-100 text-cyan-900 hover:bg-cyan-200'
-              }`}
-            >
-              <Wand2 className="h-3.5 w-3.5" />
+            <button type="button" onClick={autoOptimizeVariantB} className={secondaryBtn}>
+              <Wand2 className="h-3.5 w-3.5 text-blue-500" />
               <span>{t.race.quickOptimizeB}</span>
             </button>
 
             <button
               type="button"
               onClick={applyVariantBToMain}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                isDark
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                  : 'border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+              }`}
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>{t.race.applyBToMain}</span>
@@ -297,97 +292,101 @@ export const RaceWorkspace: React.FC = () => {
 
         {/* Row 2: 5 Scoreboard Comparison Metric Cards */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-          <div
-            className={`rounded-lg border px-3 py-2 ${
-              isDark ? 'border-slate-800 bg-slate-950/70' : 'border-slate-200 bg-white'
-            }`}
-          >
-            <div className={`flex items-center justify-between text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={cardClass}>
+            <div className="flex items-center justify-between text-[10px] text-neutral-500">
               <span>{t.race.p99Compare}</span>
               {deltaBadge(sb.p99DeltaPct, true, '%')}
             </div>
             <div className="font-mono-num mt-1 text-xs font-semibold">
-              <span className={isDark ? 'text-rose-400' : 'text-rose-600'}>{Math.round(sb.p99A)}ms</span>
-              <span className="mx-1.5 text-slate-400">→</span>
-              <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>{Math.round(sb.p99B)}ms</span>
+              <span className={isDark ? 'text-rose-400' : 'text-rose-600'}>
+                {Math.round(sb.p99A)}ms
+              </span>
+              <span className="mx-1.5 text-neutral-500">→</span>
+              <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>
+                {Math.round(sb.p99B)}ms
+              </span>
             </div>
           </div>
 
-          <div
-            className={`rounded-lg border px-3 py-2 ${
-              isDark ? 'border-slate-800 bg-slate-950/70' : 'border-slate-200 bg-white'
-            }`}
-          >
-            <div className={`flex items-center justify-between text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={cardClass}>
+            <div className="flex items-center justify-between text-[10px] text-neutral-500">
               <span>{t.race.errorCompare}</span>
               {deltaBadge(sb.errorRateDeltaPp, true, 'pp')}
             </div>
             <div className="font-mono-num mt-1 text-xs font-semibold">
-              <span className={isDark ? 'text-rose-400' : 'text-rose-600'}>{(sb.errorRateA * 100).toFixed(1)}%</span>
-              <span className="mx-1.5 text-slate-400">→</span>
-              <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>{(sb.errorRateB * 100).toFixed(1)}%</span>
+              <span className={isDark ? 'text-rose-400' : 'text-rose-600'}>
+                {(sb.errorRateA * 100).toFixed(1)}%
+              </span>
+              <span className="mx-1.5 text-neutral-500">→</span>
+              <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>
+                {(sb.errorRateB * 100).toFixed(1)}%
+              </span>
             </div>
           </div>
 
-          <div
-            className={`rounded-lg border px-3 py-2 ${
-              isDark ? 'border-slate-800 bg-slate-950/70' : 'border-slate-200 bg-white'
-            }`}
-          >
-            <div className={`flex items-center justify-between text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={cardClass}>
+            <div className="flex items-center justify-between text-[10px] text-neutral-500">
               <span>{t.race.throughputCompare}</span>
               {deltaBadge(sb.throughputDeltaPct, false, '%')}
             </div>
             <div className="font-mono-num mt-1 text-xs font-semibold">
-              <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{sb.successRpsA.toFixed(1)}/s</span>
-              <span className="mx-1.5 text-slate-400">→</span>
-              <span className={isDark ? 'text-cyan-400' : 'text-cyan-700'}>{sb.successRpsB.toFixed(1)}/s</span>
+              <span className={isDark ? 'text-neutral-400' : 'text-neutral-600'}>
+                {sb.successRpsA.toFixed(1)}/s
+              </span>
+              <span className="mx-1.5 text-neutral-500">→</span>
+              <span className={isDark ? 'text-neutral-100' : 'text-neutral-900'}>
+                {sb.successRpsB.toFixed(1)}/s
+              </span>
             </div>
           </div>
 
-          <div
-            className={`rounded-lg border px-3 py-2 ${
-              isDark ? 'border-slate-800 bg-slate-950/70' : 'border-slate-200 bg-white'
-            }`}
-          >
-            <div className={`flex items-center justify-between text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={cardClass}>
+            <div className="flex items-center justify-between text-[10px] text-neutral-500">
               <span>{t.race.costCompare}</span>
               {deltaBadge(sb.costDeltaPct, true, '%')}
             </div>
             <div className="font-mono-num mt-1 text-xs font-semibold">
-              <span className={isDark ? 'text-rose-400' : 'text-rose-600'}>{formatMoney(sb.monthlyCostA)}</span>
-              <span className="mx-1.5 text-slate-400">→</span>
-              <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>{formatMoney(sb.monthlyCostB)}</span>
+              <span className={isDark ? 'text-rose-400' : 'text-rose-600'}>
+                {formatMoney(sb.monthlyCostA)}
+              </span>
+              <span className="mx-1.5 text-neutral-500">→</span>
+              <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>
+                {formatMoney(sb.monthlyCostB)}
+              </span>
             </div>
           </div>
 
-          <div
-            className={`rounded-lg border px-3 py-2 ${
-              isDark ? 'border-slate-800 bg-slate-950/70' : 'border-slate-200 bg-white'
-            }`}
-          >
-            <div className={`flex items-center justify-between text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+          <div className={cardClass}>
+            <div className="flex items-center justify-between text-[10px] text-neutral-500">
               <span>{t.race.healthCompare}</span>
               {deltaBadge(sb.healthScoreB - sb.healthScoreA, false, '')}
             </div>
             <div className="font-mono-num mt-1 text-xs font-semibold">
-              <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{sb.healthScoreA}/100</span>
-              <span className="mx-1.5 text-slate-400">→</span>
-              <span className={isDark ? 'text-cyan-400' : 'text-cyan-700'}>{sb.healthScoreB}/100</span>
+              <span className={isDark ? 'text-neutral-400' : 'text-neutral-600'}>
+                {sb.healthScoreA}/100
+              </span>
+              <span className="mx-1.5 text-neutral-500">→</span>
+              <span className={isDark ? 'text-neutral-100' : 'text-neutral-900'}>
+                {sb.healthScoreB}/100
+              </span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Center: Split-Screen Dual 60fps Canvases */}
-      <div className="grid flex-1 grid-cols-1 md:grid-cols-2 min-h-0 divide-y md:divide-y-0 md:divide-x divide-slate-800">
+      <div
+        className={`grid flex-1 grid-cols-1 md:grid-cols-2 min-h-0 divide-y md:divide-y-0 md:divide-x ${
+          isDark ? 'divide-white/[0.08]' : 'divide-neutral-200'
+        }`}
+      >
         <RaceCanvasPane
           variant="A"
           doc={docA}
           snapshot={snapshot.snapshotA}
           cost={snapshot.costA}
           lint={snapshot.lintA}
-          accentColor="#fb7185"
+          accentColor="#f43f5e"
           headerTitle={docA.name}
           badgeText="A"
         />
@@ -397,7 +396,7 @@ export const RaceWorkspace: React.FC = () => {
           snapshot={snapshot.snapshotB}
           cost={snapshot.costB}
           lint={snapshot.lintB}
-          accentColor="#34d399"
+          accentColor="#10b981"
           headerTitle={docB.name}
           badgeText="B"
         />
@@ -406,7 +405,7 @@ export const RaceWorkspace: React.FC = () => {
       {/* Bottom: Synchronized Overlay Comparison Charts */}
       <div
         className={`shrink-0 grid grid-cols-1 md:grid-cols-2 gap-3 border-t p-3 ${
-          isDark ? 'border-slate-800 bg-[#0c1220]' : 'border-slate-200 bg-white'
+          isDark ? 'border-white/[0.08] bg-[#131418]' : 'border-neutral-200 bg-white'
         }`}
       >
         <OverlayCompareChart

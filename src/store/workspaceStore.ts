@@ -53,6 +53,8 @@ export interface WorkspaceState {
   snapToGrid: boolean;
   locale: Locale;
   theme: 'dark' | 'light';
+  leftPanelOpen: boolean;
+  rightPanelOpen: boolean;
   toast: ToastMessage | null;
   viewportSize: { width: number; height: number };
 
@@ -100,6 +102,8 @@ export interface WorkspaceState {
   toggleSnapToGrid: () => void;
   toggleLocale: () => void;
   toggleTheme: () => void;
+  toggleLeftPanel: () => void;
+  toggleRightPanel: () => void;
   showToast: (type: ToastMessage['type'], message: string) => void;
   clearToast: () => void;
 }
@@ -141,6 +145,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   snapToGrid: initialPrefs.snapToGrid,
   locale: initialPrefs.locale,
   theme: initialPrefs.theme,
+  leftPanelOpen: true,
+  rightPanelOpen: true,
   toast: initialBoot.loadedFromUrlHash
     ? {
         id: 0,
@@ -536,6 +542,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       savePreferences({ locale: state.locale, theme, snapToGrid: state.snapToGrid });
       return { theme };
     }),
+
+  toggleLeftPanel: () => set((state) => ({ leftPanelOpen: !state.leftPanelOpen })),
+  toggleRightPanel: () => set((state) => ({ rightPanelOpen: !state.rightPanelOpen })),
 
   showToast: (type, message) => {
     const id = toastSeq++;

@@ -180,21 +180,23 @@ export const RaceCanvasPane: React.FC<RaceCanvasPaneProps> = ({
       {/* Variant Subheader */}
       <div
         className={`flex h-9 shrink-0 items-center justify-between gap-2 border-b px-3 ${
-          isDark ? 'border-slate-800 bg-[#0d1424]' : 'border-slate-200 bg-slate-50'
+          isDark
+            ? 'border-white/[0.08] bg-[#111216] text-neutral-100'
+            : 'border-neutral-200 bg-neutral-50 text-neutral-900'
         }`}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span
             className="font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold shrink-0"
             style={{
-              backgroundColor: `${accentColor}22`,
+              backgroundColor: `${accentColor}20`,
               color: accentColor,
-              border: `1px solid ${accentColor}55`,
+              border: `1px solid ${accentColor}48`,
             }}
           >
             {badgeText}
           </span>
-          <span className="truncate text-xs font-semibold">{headerTitle}</span>
+          <span className="truncate text-xs font-medium">{headerTitle}</span>
         </div>
 
         <div className="font-mono-num flex items-center gap-2.5 text-[11px] shrink-0 whitespace-nowrap">
@@ -215,16 +217,16 @@ export const RaceCanvasPane: React.FC<RaceCanvasPaneProps> = ({
           >
             OK {okPct.toFixed(1)}%
           </span>
-          <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>
+          <span className="text-neutral-500">
             P99{' '}
-            <strong className={isDark ? 'text-slate-100' : 'text-slate-900'}>
+            <strong className={isDark ? 'text-neutral-100' : 'text-neutral-900'}>
               {Math.round(snapshot.summary.p99Ms)}ms
             </strong>
           </span>
           <span className={`font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
             {formatUsdCompact(cost.totalMonthlyUsd)}/mo
           </span>
-          <span className={`font-semibold ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`}>
+          <span className={isDark ? 'text-neutral-300' : 'text-neutral-700'}>
             Lint {lint.score}
           </span>
           <button
@@ -233,8 +235,8 @@ export const RaceCanvasPane: React.FC<RaceCanvasPaneProps> = ({
             title="Fit View"
             className={`rounded p-1 transition-colors ${
               isDark
-                ? 'text-slate-400 hover:bg-slate-700/40 hover:text-slate-200'
-                : 'text-slate-500 hover:bg-slate-200 hover:text-slate-900'
+                ? 'text-neutral-400 hover:bg-white/[0.08] hover:text-neutral-100'
+                : 'text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900'
             }`}
           >
             <Maximize2 className="h-3 w-3" />

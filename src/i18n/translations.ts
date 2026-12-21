@@ -25,6 +25,7 @@ export interface TranslationDictionary {
     singleMode: string;
     raceMode: string;
     ioModalButton: string;
+    helpButton: string;
   };
   palette: {
     title: string;
@@ -188,6 +189,49 @@ export interface TranslationDictionary {
     applyImport: string;
     uploadJsonFile: string;
   };
+  onboarding: {
+    welcomeBadge: string;
+    welcomeTitle: string;
+    welcomeSubtitle: string;
+    zeroApiPill: string;
+    cardDemoBadge: string;
+    cardDemoTitle: string;
+    cardDemoDesc: string;
+    cardRaceBadge: string;
+    cardRaceTitle: string;
+    cardRaceDesc: string;
+    cardTourBadge: string;
+    cardTourTitle: string;
+    cardTourDesc: string;
+    skipAndExplore: string;
+    reopenHint: string;
+    tourPrev: string;
+    tourNext: string;
+    tourDone: string;
+    tourSkip: string;
+    tourTryNow: string;
+    tourSteps: Array<{
+      target: string;
+      title: string;
+      body: string;
+      actionLabel?: string;
+    }>;
+    hintIdle: string;
+    hintIdleAction: string;
+    hintRunningHealthy: string;
+    hintRunningHealthyAction: string;
+    hintNodeSelected: string;
+    hintAfterSpike: string;
+    hintAfterSpikeAction: string;
+    helpTitle: string;
+    helpStartTour: string;
+    helpOpenWelcome: string;
+    helpRestoreHints: string;
+    helpHowToUseTitle: string;
+    helpHowToSteps: Array<{ title: string; desc: string }>;
+    emptyLoadStarter: string;
+    emptyLoadRace: string;
+  };
   toasts: {
     exported: string;
     imported: string;
@@ -232,6 +276,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       singleMode: '단일 캔버스',
       raceMode: 'A/B 레이스',
       ioModalButton: '입출력 · 공유',
+      helpButton: '사용 가이드 (?)',
     },
     palette: {
       title: '노드 카탈로그',
@@ -401,6 +446,90 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       applyImport: '캔버스로 가져오기',
       uploadJsonFile: 'JSON 파일 선택',
     },
+    onboarding: {
+      welcomeBadge: '100% 로컬 · API 키 불필요',
+      welcomeTitle: 'ArchPulse에 오신 것을 환영합니다',
+      welcomeSubtitle:
+        '서버·캐시·DB·AI(LLM) 구조를 선으로 잇고 실행하면, 실제 트래픽 흐름과 병목·장애 전파·월 비용을 눈앞에서 바로 실험할 수 있습니다.',
+      zeroApiPill: '로그인·설치·API 과금 0원',
+      cardDemoBadge: '추천 · 10초 체험',
+      cardDemoTitle: '라이브 트래픽 바로 실행하기',
+      cardDemoDesc: '기본 하이브리드 웹 + AI 아키텍처에 실시간 패킷을 바로 흘려보며 동작을 감상합니다.',
+      cardRaceBadge: '핵심 하이라이트',
+      cardRaceTitle: 'LLM 시맨틱 캐시 A/B 대결 보기',
+      cardRaceDesc: '직접 LLM 호출(429 폭주) vs 시맨틱 캐시 최적화를 분할 화면으로 즉시 비교합니다.',
+      cardTourBadge: '초보자용 · 1분',
+      cardTourTitle: '5단계 인터랙티브 튜토리얼',
+      cardTourDesc: '화면의 실제 버튼을 하나씩 짚어주며 실행·스파이크·연결·진단 사용법을 익힙니다.',
+      skipAndExplore: '건너뛰고 직접 둘러보기',
+      reopenHint: '언제든 우측 상단 ? 가이드 버튼에서 다시 열 수 있습니다.',
+      tourPrev: '이전',
+      tourNext: '다음',
+      tourDone: '튜토리얼 완료!',
+      tourSkip: '닫기',
+      tourTryNow: '직접 눌러보기',
+      tourSteps: [
+        {
+          target: 'sim-run',
+          title: '1. 실행 버튼을 눌러 구조를 깨워보세요',
+          body: 'ArchPulse는 단순 그림판이 아닙니다. 실행(또는 Space)을 누르면 트래픽 소스에서 패킷이 출발해 각 서버·캐시·LLM을 실제로 통과합니다.',
+          actionLabel: '지금 실행해 보기',
+        },
+        {
+          target: 'sim-spike',
+          title: '2. 스파이크 ×5로 병목 지점을 찾아보세요',
+          body: '트래픽을 5배 폭주시킬 수 있습니다. 용량이 부족한 노드가 붉게 달아오르고 하단 차트의 P99 지연시간과 오류율이 실시간으로 반응합니다.',
+          actionLabel: '스파이크 ×5 체험',
+        },
+        {
+          target: 'node-palette',
+          title: '3. 노드 추가 및 포트 드래그로 선 연결하기',
+          body: '좌측 카탈로그에서 노드를 클릭하거나 캔버스로 끌어다 놓으세요. 노드의 오른쪽 점(○)을 드래그해 다른 노드에 놓으면 연결선이 만들어집니다.',
+        },
+        {
+          target: 'right-sidebar',
+          title: '4. 속성·카오스 주입, 12대 자동 진단 & 월 비용',
+          body: '노드를 클릭하면 강제 장애(Kill)나 지연을 넣을 수 있고, 상단 [진단] 탭은 구조 결함을 자동 검출하며 [비용] 탭은 서버+LLM 토큰 월 비용을 계산합니다.',
+        },
+        {
+          target: 'mode-and-io',
+          title: '5. A/B 분할 레이스 & 실무 내보내기',
+          body: '[A/B 레이스]로 개선 전/후 구조를 공정 대결시키고, [입출력 · 공유]에서 공유 URL·Mermaid·docker-compose.yml·SVG/PNG/Markdown 리포트를 활용하세요!',
+        },
+      ],
+      hintIdle: '처음 오셨나요? 상단 실행(또는 Space)을 누르면 트래픽이 실제로 흐릅니다.',
+      hintIdleAction: '바로 실행',
+      hintRunningHealthy: '패킷이 흐르고 있습니다. 스파이크 ×5를 누르거나 노드를 클릭해 장애를 실험해 보세요.',
+      hintRunningHealthyAction: '스파이크 ×5',
+      hintNodeSelected: '우측에서 인스턴스를 증설(＋)하거나 카오스 강제 장애(Kill)를 실험해 보세요.',
+      hintAfterSpike: '병목이 보이나요? 우측 [진단] 탭이나 A/B 레이스로 개선안을 비교해 보세요.',
+      hintAfterSpikeAction: 'A/B 레이스 보기',
+      helpTitle: 'ArchPulse 빠른 사용 가이드',
+      helpStartTour: '5단계 인터랙티브 튜토리얼 시작',
+      helpOpenWelcome: '웰컴 퀵스타트 화면 열기',
+      helpRestoreHints: '캔버스 상황별 힌트 다시 켜기',
+      helpHowToUseTitle: '30초 핵심 조작법',
+      helpHowToSteps: [
+        {
+          title: '① 노드 추가 · 이동',
+          desc: '좌측 팔레트에서 클릭하거나 캔버스로 드래그. Alt+드래그(또는 휠 클릭)로 캔버스 이동, 마우스 휠로 확대/축소.',
+        },
+        {
+          title: '② 선 연결 · 편집',
+          desc: '노드 우측 출력 포트(○)를 끌어 다른 노드에 놓으면 연결선 생성. 선을 클릭해 가중치·동기/비동기(Async) 모드 변경.',
+        },
+        {
+          title: '③ 시뮬레이션 · 카오스',
+          desc: '상단 ▶ 실행 후 스파이크 ×5를 누르거나, 아무 노드나 클릭해 우측에서 Kill / 지연 주입 / 캐시 비우기(Stampede) 실험.',
+        },
+        {
+          title: '④ 자동 진단 · 비용 · A/B 레이스',
+          desc: '우측 [진단]/[비용] 탭에서 결함과 월 비용을 확인하고, [A/B 레이스]의 "B안 자동 최적화"로 개선 효과를 정량 비교.',
+        },
+      ],
+      emptyLoadStarter: '기본 하이브리드 템플릿 열기',
+      emptyLoadRace: 'LLM A/B 레이스 체험',
+    },
     toasts: {
       exported: '.archpulse.json 파일로 저장했습니다.',
       imported: '아키텍처 문서를 불러왔습니다.',
@@ -451,6 +580,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       singleMode: 'Single',
       raceMode: 'A/B Race',
       ioModalButton: 'Export / Share',
+      helpButton: 'Guide (?)',
     },
     palette: {
       title: 'Node Catalog',
@@ -619,6 +749,90 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       loadSample: 'Load Sample',
       applyImport: 'Import to Canvas',
       uploadJsonFile: 'Choose JSON File',
+    },
+    onboarding: {
+      welcomeBadge: '100% Local · Zero API Keys',
+      welcomeTitle: 'Welcome to ArchPulse',
+      welcomeSubtitle:
+        'Draw servers, caches, databases, and AI/LLM pipelines—then hit Run to watch real traffic flow, bottlenecks glow, chaos cascade, and monthly costs update live.',
+      zeroApiPill: 'No login · No backend · Zero API fees',
+      cardDemoBadge: 'Recommended · 10s',
+      cardDemoTitle: 'Watch Live Traffic Now',
+      cardDemoDesc: 'Immediately launch live packets on the Hybrid Web + AI starter blueprint.',
+      cardRaceBadge: 'Signature Feature',
+      cardRaceTitle: 'Try LLM Cache A/B Race',
+      cardRaceDesc: 'Compare Direct LLM (429 storms) vs Semantic Cache side-by-side in Split-Screen Race.',
+      cardTourBadge: 'Guided · 1 min',
+      cardTourTitle: '5-Step Interactive Tour',
+      cardTourDesc: 'Walk through real buttons step-by-step: Run, Spike, Connect, Lint/Cost, and Export.',
+      skipAndExplore: 'Skip and explore on my own',
+      reopenHint: 'Re-open anytime from the ? Guide button in the top-right toolbar.',
+      tourPrev: 'Back',
+      tourNext: 'Next',
+      tourDone: 'Finish Tour!',
+      tourSkip: 'Close',
+      tourTryNow: 'Try it now',
+      tourSteps: [
+        {
+          target: 'sim-run',
+          title: '1. Press Run to bring your diagram alive',
+          body: 'ArchPulse is an executable canvas. Click Run (or press Space) to stream live packets from Traffic Sources through your servers, caches, and LLMs.',
+          actionLabel: 'Run Simulation Now',
+        },
+        {
+          target: 'sim-spike',
+          title: '2. Trigger Spike ×5 to reveal bottlenecks',
+          body: 'Hit Spike ×5 to multiply load by 5x. Saturated nodes glow red while P99 latency and error charts react in real time below.',
+          actionLabel: 'Try Spike ×5',
+        },
+        {
+          target: 'node-palette',
+          title: '3. Add nodes & drag ports to wire edges',
+          body: 'Click or drag any of 17 nodes from the left catalog. Drag from a node’s right output port (○) onto another node to wire them together.',
+        },
+        {
+          target: 'right-sidebar',
+          title: '4. Chaos Injection, 12-Rule Linter & Cost',
+          body: 'Click any node to Kill it or inject latency. Switch to [Lint] for 12 automated design checks, or [Cost] for live monthly infra + LLM token spend.',
+        },
+        {
+          target: 'mode-and-io',
+          title: '5. A/B Split-Screen Race & Practical I/O',
+          body: 'Use [A/B Race] to race Baseline vs Optimized designs with the exact same seed, and [Export / Share] for URL links, Mermaid, docker-compose, SVG/PNG, and Markdown reports!',
+        },
+      ],
+      hintIdle: 'New here? Click Run above (or press Space) to watch live traffic flow.',
+      hintIdleAction: 'Run Now',
+      hintRunningHealthy: 'Traffic is live. Trigger Spike ×5 or click any node to test Chaos.',
+      hintRunningHealthyAction: 'Spike ×5',
+      hintNodeSelected: 'Scale instances (+ / −) or inject Kill / Latency under Chaos on the right.',
+      hintAfterSpike: 'Spotted a bottleneck? Check [Lint] or compare fixes in A/B Race.',
+      hintAfterSpikeAction: 'Try A/B Race',
+      helpTitle: 'ArchPulse Quick Guide',
+      helpStartTour: 'Start 5-Step Interactive Tour',
+      helpOpenWelcome: 'Open Welcome Quickstart',
+      helpRestoreHints: 'Re-enable Canvas Action Hints',
+      helpHowToUseTitle: 'Essential Controls (30s)',
+      helpHowToSteps: [
+        {
+          title: '① Add & Navigate',
+          desc: 'Click or drag nodes from the left catalog. Scroll wheel to zoom, Alt+Drag (or middle click) to pan, F to Fit View.',
+        },
+        {
+          title: '② Wire & Edit Edges',
+          desc: 'Drag from the right output port (○) to another node to connect. Click any wire to adjust weight, latency, or Sync/Async mode.',
+        },
+        {
+          title: '③ Simulate & Inject Chaos',
+          desc: 'Press ▶ Run (Space), test Spike ×5, or click any node to Kill it, inject latency, or Flush Cache (Stampede).',
+        },
+        {
+          title: '④ Lint, Cost & A/B Race',
+          desc: 'Check [Lint] & [Cost] tabs on the right, or launch [A/B Race] and click Auto-Optimize B to prove improvements.',
+        },
+      ],
+      emptyLoadStarter: 'Load Hybrid Starter Blueprint',
+      emptyLoadRace: 'Try LLM A/B Race Demo',
     },
     toasts: {
       exported: 'Exported .archpulse.json file.',

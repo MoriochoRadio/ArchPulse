@@ -109,17 +109,17 @@ useWorkspaceStore.subscribe((wsState) => {
 export const useSimulationStore = create<SimulationStoreState>((set, get) => ({
   isRunning: false,
   speed: 1,
-  dockExpanded: true,
+  dockExpanded: false,
   snapshot: primaryEngine.getSnapshot(),
 
   play: () => {
     if (get().isRunning) return;
-    // Perform 1 immediate tick if starting from tick 0 for instant visual feedback
+    // Auto-expand Telemetry Dock on simulation launch so idle canvas stays spacious!
     if (primaryEngine.getSnapshot().tick === 0) {
       const snap = primaryEngine.stepTick();
-      set({ isRunning: true, snapshot: snap });
+      set({ isRunning: true, dockExpanded: true, snapshot: snap });
     } else {
-      set({ isRunning: true });
+      set({ isRunning: true, dockExpanded: true });
     }
     startLoop();
   },

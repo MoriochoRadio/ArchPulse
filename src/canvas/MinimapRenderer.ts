@@ -72,7 +72,7 @@ export function renderMinimap(
   selectedNodeIds: ReadonlySet<string>,
 ): MinimapProjection {
   ctx.clearRect(0, 0, mapWidth, mapHeight);
-  ctx.fillStyle = theme === 'dark' ? '#0d1424' : '#f1f5f9';
+  ctx.fillStyle = theme === 'dark' ? '#121318' : '#f4f5f7';
   ctx.fillRect(0, 0, mapWidth, mapHeight);
 
   const { projection, viewportWorldRect } = computeMinimapProjection(
@@ -120,9 +120,9 @@ export function renderMinimap(
   const vp = toMap(viewportWorldRect.x, viewportWorldRect.y);
   const vpW = viewportWorldRect.width * projection.scale;
   const vpH = viewportWorldRect.height * projection.scale;
-  ctx.fillStyle = theme === 'dark' ? 'rgba(56, 189, 248, 0.08)' : 'rgba(2, 132, 199, 0.08)';
+  ctx.fillStyle = theme === 'dark' ? 'rgba(96, 165, 250, 0.08)' : 'rgba(37, 99, 235, 0.07)';
   ctx.fillRect(vp.x, vp.y, vpW, vpH);
-  ctx.strokeStyle = theme === 'dark' ? '#38bdf8' : '#0284c7';
+  ctx.strokeStyle = theme === 'dark' ? '#60a5fa' : '#2563eb';
   ctx.lineWidth = 1.2;
   ctx.strokeRect(vp.x, vp.y, vpW, vpH);
 
