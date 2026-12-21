@@ -9,6 +9,7 @@ import {
   renderMinimap,
   type MinimapProjection,
 } from '../../canvas/MinimapRenderer';
+import { PacketParticleSystem } from '../../canvas/PacketRenderer';
 import {
   getNodesInWorldRect,
   hitTestEdge,
@@ -22,6 +23,7 @@ import {
 } from '../../canvas/viewport';
 import { cloneGraph, NODE_HEIGHT, NODE_WIDTH, type ArchGraph, type NodeKind, type Point } from '../../core';
 import { TRANSLATIONS } from '../../i18n/translations';
+import { getLiveSimulationSnapshot, useSimulationStore } from '../../store/simulationStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 
 type InteractionMode =
@@ -38,7 +40,7 @@ type InteractionMode =
   | { kind: 'marquee'; startWorld: Point; currentWorld: Point };
 
 const MINIMAP_W = 196;
-const MINIMAP_H = 122;
+const MINIMAP_H = 116;
 
 export const ArchitectureCanvas: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -47,7 +49,7 @@ export const ArchitectureCanvas: React.FC = () => {
   const minimapProjRef = useRef<MinimapProjection | null>(null);
   const minimapDraggingRef = useRef(false);
   const interactionRef = useRef<InteractionMode>({ kind: 'idle' });
-  const spacePressedRef = useRef(false);
+  const particlesRef = useRef<PacketParticleSystem>(new PacketParticleSystem());
   const didInitialFitRef = useRef(false);
 
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -66,6 +68,10 @@ export const ArchitectureCanvas: React.FC = () => {
   const selectedNodeIds = useWorkspaceStore((s) => s.selectedNodeIds);
   const selectedEdgeId = useWorkspaceStore((s) => s.selectedEdgeId);
   const viewportSize = useWorkspaceStore((s) => s.viewportSize);
+
+  const isRunning = useSimulationStore((s) => s.isRunning);
+  const simSpeed = useSimulationStore((s) => s.speed);
+  const simTick = useSimulationStore((s) => s.snapshot.tick);
 
   const setViewportSize = useWorkspaceStore((s) => s.setViewportSize);
   const setCamera = useWorkspaceStore((s) => s.setCamera);
@@ -87,33 +93,28 @@ export const ArchitectureCanvas: React.FC = () => {
 
   const t = TRANSLATIONS[locale];
 
-  // Track Spacebar for Figma-style canvas panning
-  useEffect(() => {
-    const isEditable = (target: EventTarget | null): boolean => {
-      if (!(target instanceof HTMLElement)) return false;
-      const tag = target.tagName;
-      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-    };
+  // Keep volatile visual state in refs for the 60fps RAF loop
+  const visualStateRef = useRef({
+    hoveredNodeId,
+    hoveredEdgeId,
+    hoveredPort,
+    draftConnection,
+    marqueeRect,
+  });
+  visualStateRef.current = {
+    hoveredNodeId,
+    hoveredEdgeId,
+    hoveredPort,
+    draftConnection,
+    marqueeRect,
+  };
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !isEditable(e.target)) {
-        spacePressedRef.current = true;
-        setIsPanningVisual(true);
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        spacePressedRef.current = false;
-        setIsPanningVisual(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-    };
-  }, []);
+  // Clear particles when simulation resets to tick 0
+  useEffect(() => {
+    if (simTick === 0) {
+      particlesRef.current.reset();
+    }
+  }, [simTick]);
 
   // Track container dimensions & initial fit-to-view
   useEffect(() => {
@@ -127,7 +128,9 @@ export const ArchitectureCanvas: React.FC = () => {
         setViewportSize(Math.floor(width), Math.floor(height));
         if (!didInitialFitRef.current) {
           didInitialFitRef.current = true;
-          useWorkspaceStore.getState().fitToView();
+          window.requestAnimationFrame(() => {
+            useWorkspaceStore.getState().fitToView();
+          });
         }
       }
     });
@@ -135,14 +138,17 @@ export const ArchitectureCanvas: React.FC = () => {
     return () => observer.disconnect();
   }, [setViewportSize]);
 
-  // Render main canvas + minimap whenever visual state changes
-  useEffect(() => {
+  // Shared single-frame render function
+  const drawFrame = (animTimeSec: number, frameDtSec: number) => {
     const canvas = canvasRef.current;
-    if (!canvas || viewportSize.width <= 0 || viewportSize.height <= 0) return;
+    const ws = useWorkspaceStore.getState();
+    const simStore = useSimulationStore.getState();
+    const { width, height } = ws.viewportSize;
+    if (!canvas || width <= 0 || height <= 0) return;
 
     const dpr = window.devicePixelRatio || 1;
-    const targetW = Math.floor(viewportSize.width * dpr);
-    const targetH = Math.floor(viewportSize.height * dpr);
+    const targetW = Math.floor(width * dpr);
+    const targetH = Math.floor(height * dpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
@@ -152,23 +158,36 @@ export const ArchitectureCanvas: React.FC = () => {
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const selectedSet = new Set(selectedNodeIds);
+    const liveSnap = getLiveSimulationSnapshot();
+    particlesRef.current.update(
+      frameDtSec,
+      ws.document.graph,
+      liveSnap,
+      simStore.isRunning,
+      simStore.speed,
+    );
+
+    const selectedSet = new Set(ws.selectedNodeIds);
+    const vs = visualStateRef.current;
+
     renderArchitectureCanvas(ctx, {
-      graph: document.graph,
-      camera,
-      width: viewportSize.width,
-      height: viewportSize.height,
-      theme,
+      graph: ws.document.graph,
+      camera: ws.camera,
+      width,
+      height,
+      theme: ws.theme,
       selectedNodeIds: selectedSet,
-      selectedEdgeId,
-      hoveredNodeId,
-      hoveredEdgeId,
-      hoveredPort,
-      draftConnection,
-      marqueeWorldRect: marqueeRect,
+      selectedEdgeId: ws.selectedEdgeId,
+      hoveredNodeId: vs.hoveredNodeId,
+      hoveredEdgeId: vs.hoveredEdgeId,
+      hoveredPort: vs.hoveredPort,
+      draftConnection: vs.draftConnection,
+      marqueeWorldRect: vs.marqueeRect,
+      simSnapshot: liveSnap,
+      particles: particlesRef.current,
+      animTimeSec,
     });
 
-    // Render minimap
     const mmCanvas = minimapRef.current;
     if (mmCanvas) {
       const mmW = Math.floor(MINIMAP_W * dpr);
@@ -182,18 +201,48 @@ export const ArchitectureCanvas: React.FC = () => {
         mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         minimapProjRef.current = renderMinimap(
           mmCtx,
-          document.graph,
-          camera,
-          viewportSize.width,
-          viewportSize.height,
+          ws.document.graph,
+          ws.camera,
+          width,
+          height,
           MINIMAP_W,
           MINIMAP_H,
-          theme,
+          ws.theme,
           selectedSet,
         );
       }
     }
+  };
+
+  // Dedicated 60fps animation loop while simulation is running
+  useEffect(() => {
+    if (!isRunning) {
+      drawFrame(performance.now() / 1000, 0);
+      return;
+    }
+
+    let frameId = 0;
+    let prev = performance.now();
+
+    const loop = (now: number) => {
+      const dtSec = Math.min(0.05, Math.max(0, (now - prev) / 1000));
+      prev = now;
+      drawFrame(now / 1000, dtSec);
+      frameId = window.requestAnimationFrame(loop);
+    };
+
+    frameId = window.requestAnimationFrame(loop);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [isRunning, simSpeed]);
+
+  // Also re-render immediately on editor/selection/step state changes when paused
+  useEffect(() => {
+    if (!isRunning) {
+      drawFrame(performance.now() / 1000, 0);
+    }
   }, [
+    isRunning,
+    simTick,
     document.graph,
     camera,
     viewportSize,
@@ -223,8 +272,8 @@ export const ArchitectureCanvas: React.FC = () => {
     const screenPt = getLocalPoint(e);
     const worldPt = screenToWorld(screenPt, camera);
 
-    // Middle mouse or Space + left click => pan
-    if (e.button === 1 || (e.button === 0 && (spacePressedRef.current || e.altKey))) {
+    // Middle mouse or Alt + left click => pan
+    if (e.button === 1 || (e.button === 0 && e.altKey)) {
       e.preventDefault();
       interactionRef.current = { kind: 'panning', lastScreen: screenPt };
       setIsPanningVisual(true);
@@ -233,7 +282,7 @@ export const ArchitectureCanvas: React.FC = () => {
 
     if (e.button !== 0) return;
 
-    // 1. Check port hit first (start edge connection from output port)
+    // 1. Output port -> start edge connection
     const portHit = hitTestPort(worldPt, document.graph.nodes, 13 / camera.zoom);
     if (portHit && portHit.port === 'out') {
       interactionRef.current = { kind: 'connecting', sourceNodeId: portHit.nodeId };
@@ -245,7 +294,7 @@ export const ArchitectureCanvas: React.FC = () => {
       return;
     }
 
-    // 2. Check node hit
+    // 2. Node hit -> select / drag
     const nodeHit = hitTestNode(worldPt, document.graph.nodes);
     if (nodeHit) {
       let activeSelection = selectedNodeIds;
@@ -274,14 +323,14 @@ export const ArchitectureCanvas: React.FC = () => {
       return;
     }
 
-    // 3. Check edge hit
+    // 3. Edge hit
     const edgeHit = hitTestEdge(worldPt, document.graph, 10 / camera.zoom);
     if (edgeHit) {
       setSelectedEdge(edgeHit.id);
       return;
     }
 
-    // 4. Empty space -> Marquee selection box
+    // 4. Empty space -> Marquee selection
     if (!e.shiftKey) {
       clearSelection();
     }
@@ -347,7 +396,6 @@ export const ArchitectureCanvas: React.FC = () => {
       return;
     }
 
-    // Idle hover detection
     const portHit = hitTestPort(worldPt, document.graph.nodes, 13 / camera.zoom);
     setHoveredPort(portHit);
     if (portHit) {
@@ -376,12 +424,9 @@ export const ArchitectureCanvas: React.FC = () => {
     interactionRef.current = { kind: 'idle' };
     setDraftConnection(null);
     setMarqueeRect(null);
-    if (!spacePressedRef.current) {
-      setIsPanningVisual(false);
-    }
+    setIsPanningVisual(false);
   };
 
-  // Drag & Drop from Node Palette OR local .archpulse.json file
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (e.dataTransfer.types.includes('Files')) {
@@ -398,14 +443,12 @@ export const ArchitectureCanvas: React.FC = () => {
     e.preventDefault();
     setIsFileDragOver(false);
 
-    // File drop (.archpulse.json)
     const file = e.dataTransfer.files?.[0];
     if (file) {
       file.text().then((text) => importJsonString(text));
       return;
     }
 
-    // Palette node drop
     const nodeKind = e.dataTransfer.getData('application/x-archpulse-node') as NodeKind;
     if (!nodeKind || !canvasRef.current) return;
     const screenPt = getLocalPoint(e);
@@ -416,7 +459,6 @@ export const ArchitectureCanvas: React.FC = () => {
     });
   };
 
-  // Minimap click/drag pan handler
   const panCameraToMinimapEvent = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const proj = minimapProjRef.current;
     const el = minimapRef.current;
@@ -434,7 +476,7 @@ export const ArchitectureCanvas: React.FC = () => {
   };
 
   const cursorClass = isPanningVisual
-    ? 'cursor-grab active:cursor-grabbing'
+    ? 'cursor-grabbing'
     : hoveredPort?.port === 'out' || draftConnection
       ? 'cursor-crosshair'
       : hoveredNodeId || hoveredEdgeId
@@ -489,7 +531,7 @@ export const ArchitectureCanvas: React.FC = () => {
 
       {/* Bottom-left Telemetry & Zoom HUD */}
       <div
-        className={`absolute bottom-4 left-4 z-10 flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 shadow-lg backdrop-blur-md ${
+        className={`absolute bottom-3 left-3 z-10 flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 shadow-lg backdrop-blur-md ${
           isDark
             ? 'border-slate-800 bg-slate-900/85 text-slate-200'
             : 'border-slate-200 bg-white/90 text-slate-700'
@@ -507,7 +549,7 @@ export const ArchitectureCanvas: React.FC = () => {
           type="button"
           onClick={resetZoom}
           title={t.canvas.resetZoom}
-          className="font-mono-num min-w-[46px] rounded-lg px-1.5 py-1 text-center text-xs font-medium hover:bg-slate-500/15"
+          className="font-mono-num min-w-[44px] rounded-lg px-1.5 py-1 text-center text-xs font-medium hover:bg-slate-500/15"
         >
           {Math.round(camera.zoom * 100)}%
         </button>
@@ -549,7 +591,7 @@ export const ArchitectureCanvas: React.FC = () => {
 
       {/* Bottom-right Interactive Minimap */}
       <div
-        className={`absolute bottom-4 right-4 z-10 overflow-hidden rounded-xl border shadow-xl ${
+        className={`absolute bottom-3 right-3 z-10 overflow-hidden rounded-xl border shadow-xl ${
           isDark ? 'border-slate-800 bg-slate-950/90' : 'border-slate-200 bg-white/90'
         }`}
         style={{ width: MINIMAP_W, height: MINIMAP_H }}
