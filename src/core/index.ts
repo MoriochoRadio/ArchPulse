@@ -4,3 +4,7 @@ export * from './model/validation';
 export * from './model/defaultGraph';
 export * from './commands/types';
 export * from './commands/commandEngine';
+export * from './simulation/prng';
+export * from './simulation/types';
+export * from './simulation/metrics';
+export * from './simulation/engine';

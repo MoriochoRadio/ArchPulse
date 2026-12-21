@@ -337,7 +337,7 @@ export const NODE_CATALOG: readonly NodeCatalogEntry[] = [
       capacityPerInstanceRps: 900,
       baseLatencyMs: 18,
       maxQueueSize: 600,
-      timeoutMs: 600,
+      timeoutMs: 15000,
       baseErrorRate: 0.001,
       monthlyCostPerInstanceUsd: 110,
       cacheHitRate: 0.35,

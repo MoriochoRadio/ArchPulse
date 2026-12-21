@@ -7,6 +7,7 @@ export interface TranslationDictionary {
   toolbar: {
     undo: string;
     redo: string;
+    presets: string;
     newCanvas: string;
     resetStarter: string;
     importJson: string;
@@ -14,6 +15,13 @@ export interface TranslationDictionary {
     phaseBadge: string;
     toggleTheme: string;
     toggleLocale: string;
+    play: string;
+    pause: string;
+    step: string;
+    resetSim: string;
+    spikeOn: string;
+    spikeOff: string;
+    clearChaos: string;
   };
   palette: {
     title: string;
@@ -87,6 +95,26 @@ export interface TranslationDictionary {
     duplicateSelected: string;
     alignHorizontal: string;
     alignVertical: string;
+    liveMetricsSection: string;
+    chaosSection: string;
+    killNode: string;
+    reviveNode: string;
+    injectLatency: string;
+    flushCache: string;
+    globalLoadMultiplier: string;
+  };
+  telemetry: {
+    title: string;
+    ingressRps: string;
+    successRate: string;
+    errorRate: string;
+    latencyTitle: string;
+    throughputTitle: string;
+    eventLogTitle: string;
+    noEvents: string;
+    idleHint: string;
+    activeQueues: string;
+    rateLimited429: string;
   };
   toasts: {
     exported: string;
@@ -95,6 +123,7 @@ export interface TranslationDictionary {
     resetDone: string;
     blankCreated: string;
     duplicated: string;
+    presetLoaded: string;
   };
   shortcuts: Array<{ keys: string; desc: string }>;
 }
@@ -105,18 +134,26 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     toolbar: {
       undo: '실행 취소 (Ctrl+Z)',
       redo: '다시 실행 (Ctrl+Y)',
+      presets: '프리셋',
       newCanvas: '빈 보드',
-      resetStarter: '기본 템플릿',
-      importJson: 'JSON 불러오기',
-      exportJson: 'JSON 저장',
-      phaseBadge: 'v0.1 캔버스 코어',
+      resetStarter: '초기화',
+      importJson: '불러오기',
+      exportJson: '저장',
+      phaseBadge: 'v0.2 LIVE SIM',
       toggleTheme: '테마 전환',
       toggleLocale: '언어 전환 (KO/EN)',
+      play: '시뮬레이션 실행 (Space)',
+      pause: '일시정지 (Space)',
+      step: '1틱 전진 (+50ms)',
+      resetSim: '시뮬레이션 리셋 (R)',
+      spikeOn: '스파이크 ×5 활성',
+      spikeOff: '스파이크 ×5',
+      clearChaos: '카오스 해제',
     },
     palette: {
       title: '노드 카탈로그',
-      searchPlaceholder: '노드 검색 (예: LLM, Redis, DB)...',
-      dragHint: '캔버스로 드래그하거나 클릭해 추가',
+      searchPlaceholder: '노드 검색 (LLM, Redis, DB)...',
+      dragHint: '드래그하거나 클릭해 캔버스에 추가',
       noMatches: '일치하는 노드가 없습니다.',
       categories: {
         ingress: '진입 · 트래픽',
@@ -135,7 +172,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       nodesCount: '노드',
       edgesCount: '연결',
       emptyTitle: '아키텍처 캔버스가 비어 있습니다',
-      emptySubtitle: '좌측 팔레트에서 노드를 드래그하거나 클릭해 설계를 시작하세요.',
+      emptySubtitle: '좌측 팔레트에서 노드를 추가하거나 상단 프리셋을 선택하세요.',
       dropJsonHint: '.archpulse.json 파일을 여기에 놓아 불러오기',
     },
     inspector: {
@@ -191,6 +228,26 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       duplicateSelected: '복제 (Ctrl+D)',
       alignHorizontal: '수평 정렬',
       alignVertical: '수직 정렬',
+      liveMetricsSection: '실시간 노드 텔레메트리',
+      chaosSection: '카오스 엔지니어링',
+      killNode: '노드 강제 장애 (Kill)',
+      reviveNode: '노드 복구 (Revive)',
+      injectLatency: '지연 주입 (+ms)',
+      flushCache: '캐시 비우기 (Stampede)',
+      globalLoadMultiplier: '글로벌 트래픽 배율',
+    },
+    telemetry: {
+      title: '실시간 텔레메트리',
+      ingressRps: '유입 RPS',
+      successRate: '성공률',
+      errorRate: '오류율',
+      latencyTitle: '지연시간 (P50 / P95 / P99 ms)',
+      throughputTitle: '처리량 · 오류 (RPS)',
+      eventLogTitle: '이벤트 타임라인',
+      noEvents: '아직 발생한 장애/상태 이벤트가 없습니다.',
+      idleHint: '상단 ▶ 실행 버튼 또는 Space를 눌러 라이브 시뮬레이션을 시작하세요.',
+      activeQueues: '대기 큐',
+      rateLimited429: '429 제한',
     },
     toasts: {
       exported: '.archpulse.json 파일로 저장했습니다.',
@@ -199,13 +256,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       resetDone: '기본 하이브리드 템플릿으로 복원했습니다.',
       blankCreated: '새 빈 캔버스를 생성했습니다.',
       duplicated: '선택한 노드를 복제했습니다.',
+      presetLoaded: '프리셋 불러옴',
     },
     shortcuts: [
+      { keys: 'Space', desc: '시뮬레이션 실행 / 일시정지' },
+      { keys: 'R', desc: '시뮬레이션 리셋' },
       { keys: 'Wheel', desc: '커서 중심 확대/축소' },
-      { keys: 'Space + Drag', desc: '무한 캔버스 이동 (팬)' },
+      { keys: 'Alt + Drag', desc: '무한 캔버스 이동 (팬)' },
       { keys: 'Port Drag', desc: '노드 간 연결선 생성' },
       { keys: 'Ctrl+Z / Y', desc: '실행 취소 / 다시 실행' },
-      { keys: 'Ctrl+C / V / D', desc: '복사 / 붙여넣기 / 복제' },
       { keys: 'F / G', desc: '화면 맞춤 / 격자 스냅' },
     ],
   },
@@ -214,13 +273,21 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     toolbar: {
       undo: 'Undo (Ctrl+Z)',
       redo: 'Redo (Ctrl+Y)',
+      presets: 'Presets',
       newCanvas: 'Blank',
-      resetStarter: 'Starter',
-      importJson: 'Import JSON',
-      exportJson: 'Export JSON',
-      phaseBadge: 'v0.1 Canvas Core',
+      resetStarter: 'Reset',
+      importJson: 'Import',
+      exportJson: 'Export',
+      phaseBadge: 'v0.2 LIVE SIM',
       toggleTheme: 'Toggle Theme',
       toggleLocale: 'Switch Language (KO/EN)',
+      play: 'Run Simulation (Space)',
+      pause: 'Pause (Space)',
+      step: 'Step +1 Tick (+50ms)',
+      resetSim: 'Reset Simulation (R)',
+      spikeOn: 'Spike ×5 Active',
+      spikeOff: 'Spike ×5',
+      clearChaos: 'Clear Chaos',
     },
     palette: {
       title: 'Node Catalog',
@@ -244,7 +311,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       nodesCount: 'Nodes',
       edgesCount: 'Edges',
       emptyTitle: 'Architecture canvas is empty',
-      emptySubtitle: 'Drag or click nodes from the left catalog to begin designing.',
+      emptySubtitle: 'Add nodes from the left catalog or pick a preset above.',
       dropJsonHint: 'Drop an .archpulse.json file here to import',
     },
     inspector: {
@@ -300,6 +367,26 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       duplicateSelected: 'Duplicate (Ctrl+D)',
       alignHorizontal: 'Align Horizontal',
       alignVertical: 'Align Vertical',
+      liveMetricsSection: 'Live Node Telemetry',
+      chaosSection: 'Chaos Engineering',
+      killNode: 'Kill Node (Offline)',
+      reviveNode: 'Revive Node',
+      injectLatency: 'Inject Latency (+ms)',
+      flushCache: 'Flush Cache (Stampede)',
+      globalLoadMultiplier: 'Global Traffic Multiplier',
+    },
+    telemetry: {
+      title: 'Live Telemetry',
+      ingressRps: 'Ingress RPS',
+      successRate: 'Success',
+      errorRate: 'Error Rate',
+      latencyTitle: 'Latency (P50 / P95 / P99 ms)',
+      throughputTitle: 'Throughput & Errors (RPS)',
+      eventLogTitle: 'Event Timeline',
+      noEvents: 'No fault or state transition events yet.',
+      idleHint: 'Click ▶ Run above or press Space to launch live traffic simulation.',
+      activeQueues: 'Queued',
+      rateLimited429: '429 Limited',
     },
     toasts: {
       exported: 'Exported .archpulse.json file.',
@@ -308,13 +395,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
       resetDone: 'Restored starter hybrid blueprint.',
       blankCreated: 'Created a fresh blank canvas.',
       duplicated: 'Duplicated selected nodes.',
+      presetLoaded: 'Loaded preset',
     },
     shortcuts: [
+      { keys: 'Space', desc: 'Play / Pause simulation' },
+      { keys: 'R', desc: 'Reset simulation' },
       { keys: 'Wheel', desc: 'Cursor-anchored zoom' },
-      { keys: 'Space + Drag', desc: 'Pan infinite canvas' },
+      { keys: 'Alt + Drag', desc: 'Pan infinite canvas' },
       { keys: 'Port Drag', desc: 'Connect nodes with edge' },
       { keys: 'Ctrl+Z / Y', desc: 'Undo / Redo' },
-      { keys: 'Ctrl+C / V / D', desc: 'Copy / Paste / Duplicate' },
       { keys: 'F / G', desc: 'Fit view / Toggle grid snap' },
     ],
   },

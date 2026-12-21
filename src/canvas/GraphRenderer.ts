@@ -8,6 +8,12 @@ import {
   type ArchNode,
   type Point,
 } from '../core/model/types';
+import type {
+  EdgeMetricsSnapshot,
+  NodeMetricsSnapshot,
+  SimulationSnapshot,
+} from '../core/simulation/types';
+import type { PacketParticleSystem } from './PacketRenderer';
 import {
   evaluateCubicBezier,
   evaluateCubicBezierTangent,
@@ -38,6 +44,7 @@ export interface CanvasThemePalette {
   portBorder: string;
   marqueeFill: string;
   marqueeBorder: string;
+  meterTrack: string;
 }
 
 export const DARK_CANVAS_PALETTE: CanvasThemePalette = {
@@ -60,6 +67,7 @@ export const DARK_CANVAS_PALETTE: CanvasThemePalette = {
   portBorder: '#64748b',
   marqueeFill: 'rgba(56, 189, 248, 0.12)',
   marqueeBorder: '#38bdf8',
+  meterTrack: '#0b1120',
 };
 
 export const LIGHT_CANVAS_PALETTE: CanvasThemePalette = {
@@ -82,6 +90,7 @@ export const LIGHT_CANVAS_PALETTE: CanvasThemePalette = {
   portBorder: '#64748b',
   marqueeFill: 'rgba(2, 132, 199, 0.1)',
   marqueeBorder: '#0284c7',
+  meterTrack: '#e2e8f0',
 };
 
 export interface DraftConnectionState {
@@ -103,6 +112,9 @@ export interface CanvasRenderContext {
   hoveredPort: PortHit | null;
   draftConnection: DraftConnectionState | null;
   marqueeWorldRect: Rect | null;
+  simSnapshot?: SimulationSnapshot | null;
+  particles?: PacketParticleSystem | null;
+  animTimeSec?: number;
 }
 
 function drawRoundedRectPath(
@@ -165,6 +177,17 @@ function formatNodeFooterRight(node: ArchNode): string {
   }
   if (monthly === 0) return 'EXT';
   return `$${monthly}/mo`;
+}
+
+function getHealthColor(stat: NodeMetricsSnapshot): string {
+  if (stat.killed) return '#f43f5e';
+  if (stat.utilization >= 0.9 || stat.errorRate >= 0.1 || stat.queueUtilization >= 0.85) {
+    return '#f43f5e';
+  }
+  if (stat.utilization >= 0.7 || stat.rateLimited429Rps > 0.5 || stat.errorRate >= 0.03) {
+    return '#f59e0b';
+  }
+  return '#10b981';
 }
 
 function drawGrid(
@@ -230,61 +253,137 @@ function drawEdge(
   isSelected: boolean,
   isHovered: boolean,
   palette: CanvasThemePalette,
+  edgeStat: EdgeMetricsSnapshot | undefined,
+  isLive: boolean,
 ): void {
   const bezier = getEdgeBezierPoints(sourceNode, targetNode);
-  const strokeColor = isSelected
-    ? palette.edgeSelected
-    : isHovered
-      ? '#7dd3fc'
-      : edge.mode === 'async'
-        ? '#a78bfa'
-        : palette.edgeStroke;
+
+  let strokeColor = palette.edgeStroke;
+  let lineWidth = 1.8;
+
+  if (isLive && edgeStat) {
+    if (edgeStat.blockedByCircuit) {
+      strokeColor = '#f43f5e';
+      lineWidth = 2.2;
+    } else if (edgeStat.flowRps > 0.1) {
+      const errRatio = (edgeStat.errorRps + edgeStat.rateLimitedRps) / Math.max(0.1, edgeStat.flowRps);
+      if (errRatio >= 0.15) {
+        strokeColor = '#f43f5e';
+      } else if (edgeStat.rateLimitedRps > 0.5 || errRatio >= 0.04) {
+        strokeColor = '#f59e0b';
+      } else if (edge.mode === 'async') {
+        strokeColor = '#a78bfa';
+      } else {
+        strokeColor = '#38bdf8';
+      }
+      lineWidth = Math.min(3.5, 1.8 + Math.log10(1 + edgeStat.flowRps) * 0.55);
+    }
+  } else if (edge.mode === 'async') {
+    strokeColor = '#a78bfa';
+  }
+
+  if (isSelected) {
+    strokeColor = palette.edgeSelected;
+    lineWidth = Math.max(lineWidth, 2.7);
+  } else if (isHovered) {
+    strokeColor = '#7dd3fc';
+    lineWidth = Math.max(lineWidth, 2.3);
+  }
 
   ctx.save();
-  if (isSelected || isHovered) {
+  if (isSelected || isHovered || (isLive && edgeStat && edgeStat.flowRps > 5)) {
     ctx.shadowColor = strokeColor;
-    ctx.shadowBlur = isSelected ? 10 : 6;
+    ctx.shadowBlur = isSelected ? 10 : isHovered ? 7 : 5;
   }
 
   ctx.beginPath();
   ctx.moveTo(bezier.p0.x, bezier.p0.y);
   ctx.bezierCurveTo(bezier.c1.x, bezier.c1.y, bezier.c2.x, bezier.c2.y, bezier.p3.x, bezier.p3.y);
   ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = isSelected ? 2.6 : isHovered ? 2.2 : 1.8;
-  if (edge.mode === 'async') {
-    ctx.setLineDash([7, 5]);
+  ctx.lineWidth = lineWidth;
+  if (edge.mode === 'async' || edgeStat?.blockedByCircuit) {
+    ctx.setLineDash(edgeStat?.blockedByCircuit ? [4, 4] : [7, 5]);
   }
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.shadowBlur = 0;
 
-  // Arrowhead slightly inset before input port
   const arrowPoint = evaluateCubicBezier(bezier, 0.96);
   const arrowTangent = evaluateCubicBezierTangent(bezier, 0.96);
   drawArrowhead(ctx, arrowPoint, arrowTangent, strokeColor);
 
   // Midpoint pill label
   const mid = evaluateCubicBezier(bezier, 0.5);
-  const pillText = edge.label
-    ? `${edge.label} · ${edge.networkLatencyMs}ms`
-    : `${edge.mode === 'async' ? 'async · ' : ''}${edge.networkLatencyMs}ms`;
+  let pillText: string;
+  if (isLive && edgeStat) {
+    if (edgeStat.blockedByCircuit) {
+      pillText = 'CB BLOCKED';
+    } else {
+      const rpsStr =
+        edgeStat.flowRps >= 1000
+          ? `${(edgeStat.flowRps / 1000).toFixed(1)}k`
+          : `${Math.round(edgeStat.flowRps)}`;
+      pillText = `${rpsStr} rps · ${edge.networkLatencyMs}ms`;
+    }
+  } else {
+    pillText = edge.label
+      ? `${edge.label} · ${edge.networkLatencyMs}ms`
+      : `${edge.mode === 'async' ? 'async · ' : ''}${edge.networkLatencyMs}ms`;
+  }
 
-  ctx.font = '500 10.5px "JetBrains Mono", monospace';
+  ctx.font = '500 10px "JetBrains Mono", monospace';
   const textW = ctx.measureText(pillText).width;
   const pillW = textW + 14;
   const pillH = 20;
 
   drawRoundedRectPath(ctx, mid.x - pillW / 2, mid.y - pillH / 2, pillW, pillH, 6);
-  ctx.fillStyle = palette.edgeLabelBg;
+  ctx.fillStyle = edgeStat?.blockedByCircuit ? '#3f0c18' : palette.edgeLabelBg;
   ctx.fill();
-  ctx.strokeStyle = isSelected ? palette.edgeSelected : palette.edgeLabelBorder;
+  ctx.strokeStyle = isSelected
+    ? palette.edgeSelected
+    : edgeStat?.blockedByCircuit
+      ? '#f43f5e'
+      : palette.edgeLabelBorder;
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.fillStyle = isSelected ? palette.edgeSelected : palette.textMuted;
+  ctx.fillStyle = edgeStat?.blockedByCircuit
+    ? '#fda4af'
+    : isSelected
+      ? palette.edgeSelected
+      : isLive && edgeStat && edgeStat.flowRps > 0.1
+        ? palette.textPrimary
+        : palette.textMuted;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(pillText, mid.x, mid.y + 0.5);
+  ctx.restore();
+}
+
+function drawFloatingPill(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  y: number,
+  text: string,
+  bg: string,
+  border: string,
+  textColor: string,
+): void {
+  ctx.save();
+  ctx.font = '700 9.5px "JetBrains Mono", monospace';
+  const tw = ctx.measureText(text).width;
+  const pw = tw + 12;
+  const ph = 18;
+  drawRoundedRectPath(ctx, centerX - pw / 2, y, pw, ph, 5);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, centerX, y + ph / 2 + 0.5);
   ctx.restore();
 }
 
@@ -296,6 +395,9 @@ function drawNode(
   hoveredPort: PortHit | null,
   isSnapTarget: boolean,
   palette: CanvasThemePalette,
+  nodeStat: NodeMetricsSnapshot | undefined,
+  isLive: boolean,
+  animTimeSec: number,
 ): void {
   const entry = getCatalogEntry(node.kind);
   const { x, y } = node.position;
@@ -303,16 +405,41 @@ function drawNode(
   const h = NODE_HEIGHT;
   const radius = 11;
 
+  const healthColor = isLive && nodeStat ? getHealthColor(nodeStat) : null;
+  const isCritical =
+    isLive &&
+    nodeStat !== undefined &&
+    (nodeStat.killed ||
+      nodeStat.utilization >= 0.9 ||
+      nodeStat.errorRate >= 0.1 ||
+      nodeStat.queueUtilization >= 0.85);
+  const isWarn =
+    isLive &&
+    nodeStat !== undefined &&
+    !isCritical &&
+    (nodeStat.utilization >= 0.7 || nodeStat.rateLimited429Rps > 0.5 || nodeStat.errorRate >= 0.03);
+
   ctx.save();
 
-  // Outer shadow / selection glow
-  ctx.shadowColor = isSelected
-    ? 'rgba(56, 189, 248, 0.35)'
-    : isSnapTarget
-      ? 'rgba(16, 185, 129, 0.45)'
-      : palette.nodeShadow;
-  ctx.shadowBlur = isSelected || isSnapTarget ? 18 : 14;
-  ctx.shadowOffsetY = isSelected ? 0 : 4;
+  // Outer heat-map / selection glow
+  if (isCritical) {
+    const pulse = 14 + Math.sin(animTimeSec * 7) * 6;
+    ctx.shadowColor = 'rgba(244, 63, 94, 0.55)';
+    ctx.shadowBlur = pulse;
+  } else if (isWarn) {
+    ctx.shadowColor = 'rgba(245, 158, 11, 0.42)';
+    ctx.shadowBlur = 16;
+  } else if (isSelected) {
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.38)';
+    ctx.shadowBlur = 18;
+  } else if (isSnapTarget) {
+    ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
+    ctx.shadowBlur = 18;
+  } else {
+    ctx.shadowColor = palette.nodeShadow;
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+  }
 
   // Card body
   drawRoundedRectPath(ctx, x, y, w, h, radius);
@@ -321,21 +448,33 @@ function drawNode(
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
 
-  // Header tint strip (clipped to card)
+  // Clipped interior
   ctx.save();
   drawRoundedRectPath(ctx, x, y, w, h, radius);
   ctx.clip();
 
   ctx.fillStyle = palette.nodeHeaderBg;
-  ctx.fillRect(x, y, w, 34);
+  ctx.fillRect(x, y, w, 32);
 
-  // Left category color stripe
-  ctx.fillStyle = entry.accentColor;
+  // Left accent stripe (shifts to health color under overload/kill)
+  ctx.fillStyle = isCritical || isWarn ? healthColor! : entry.accentColor;
   ctx.fillRect(x, y, 4.5, h);
 
   // Subtle divider line below header
   ctx.fillStyle = palette.nodeBorder;
-  ctx.fillRect(x + 4.5, y + 34, w - 4.5, 1);
+  ctx.fillRect(x + 4.5, y + 32, w - 4.5, 1);
+
+  // Offline diagonal hatch overlay when killed
+  if (nodeStat?.killed) {
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.18)';
+    ctx.lineWidth = 6;
+    for (let offset = -h; offset < w + h; offset += 16) {
+      ctx.beginPath();
+      ctx.moveTo(x + offset, y);
+      ctx.lineTo(x + offset - h, y + h);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 
   // Card border
@@ -344,16 +483,20 @@ function drawNode(
     ? '#10b981'
     : isSelected
       ? palette.nodeSelectedBorder
-      : isHovered
-        ? '#4c658a'
-        : palette.nodeBorder;
-  ctx.lineWidth = isSelected || isSnapTarget ? 2.1 : 1.25;
+      : isCritical
+        ? '#f43f5e'
+        : isWarn
+          ? '#f59e0b'
+          : isHovered
+            ? '#4c658a'
+            : palette.nodeBorder;
+  ctx.lineWidth = isSelected || isSnapTarget || isCritical ? 2.1 : isWarn ? 1.7 : 1.25;
   ctx.stroke();
 
   // ShortTag pill in header
   ctx.font = '600 9.5px "JetBrains Mono", monospace';
   const tagW = Math.max(34, ctx.measureText(entry.shortTag).width + 12);
-  drawRoundedRectPath(ctx, x + 13, y + 8, tagW, 18, 5);
+  drawRoundedRectPath(ctx, x + 13, y + 7, tagW, 18, 5);
   ctx.fillStyle = `${entry.accentColor}26`;
   ctx.fill();
   ctx.strokeStyle = `${entry.accentColor}70`;
@@ -363,46 +506,121 @@ function drawNode(
   ctx.fillStyle = entry.accentColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(entry.shortTag, x + 13 + tagW / 2, y + 17.5);
+  ctx.fillText(entry.shortTag, x + 13 + tagW / 2, y + 16.5);
 
-  // Instances chip on header right (except traffic-source)
+  // Header right chip: live status or instance count
   if (node.kind !== 'traffic-source') {
     const instText = `×${node.config.instances}`;
     ctx.font = '600 10px "JetBrains Mono", monospace';
     const instW = ctx.measureText(instText).width + 12;
-    drawRoundedRectPath(ctx, x + w - instW - 10, y + 8, instW, 18, 5);
+    drawRoundedRectPath(ctx, x + w - instW - 10, y + 7, instW, 18, 5);
     ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
     ctx.fill();
     ctx.fillStyle = palette.textSecondary;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(instText, x + w - instW / 2 - 10, y + 17.5);
+    ctx.fillText(instText, x + w - instW / 2 - 10, y + 16.5);
+  }
+
+  // Circuit breaker status dot in header
+  if (node.config.circuitBreaker?.enabled) {
+    const cbColor =
+      nodeStat?.circuitBreakerState === 'OPEN'
+        ? '#f43f5e'
+        : nodeStat?.circuitBreakerState === 'HALF_OPEN'
+          ? '#f59e0b'
+          : '#10b981';
+    ctx.beginPath();
+    ctx.arc(x + w - 42, y + 16, 3.8, 0, Math.PI * 2);
+    ctx.fillStyle = cbColor;
+    ctx.fill();
   }
 
   // Node label
-  ctx.font = '600 13px "Inter", sans-serif';
-  ctx.fillStyle = palette.textPrimary;
+  ctx.font = '600 12.5px "Inter", sans-serif';
+  ctx.fillStyle = nodeStat?.killed ? '#fda4af' : palette.textPrimary;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const labelText = truncateText(ctx, node.label, w - 28);
-  ctx.fillText(labelText, x + 14, y + 51);
+  ctx.fillText(truncateText(ctx, node.label, w - 28), x + 14, y + 47);
 
-  // Spec telemetry footer line
-  ctx.font = '500 10.5px "JetBrains Mono", monospace';
-  ctx.fillStyle = palette.textMuted;
-  ctx.textAlign = 'left';
-  ctx.fillText(truncateText(ctx, formatNodeSpecSummary(node), w - 76), x + 14, y + 76);
+  if (isLive && nodeStat) {
+    // Live Load Progress Bar
+    const barX = x + 14;
+    const barY = y + 60;
+    const barW = w - 28;
+    const barH = 5.5;
+    const fillRatio = Math.max(0, Math.min(1, nodeStat.utilization));
 
-  ctx.textAlign = 'right';
-  ctx.fillStyle = entry.category === 'ai' ? '#a78bfa' : palette.textSecondary;
-  ctx.fillText(formatNodeFooterRight(node), x + w - 12, y + 76);
-
-  // Circuit breaker indicator dot if enabled
-  if (node.config.circuitBreaker?.enabled) {
-    ctx.beginPath();
-    ctx.arc(x + w - 42, y + 17, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#10b981';
+    drawRoundedRectPath(ctx, barX, barY, barW, barH, 3);
+    ctx.fillStyle = palette.meterTrack;
     ctx.fill();
+
+    if (fillRatio > 0.01) {
+      drawRoundedRectPath(ctx, barX, barY, Math.max(4, barW * fillRatio), barH, 3);
+      ctx.fillStyle = healthColor!;
+      ctx.fill();
+    }
+
+    // Bottom live metrics row
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    const rpsText = `${Math.round(nodeStat.incomingRps)} rps`;
+    const latText =
+      node.kind === 'traffic-source'
+        ? (node.config.trafficPattern ?? 'const').toUpperCase()
+        : `${Math.round(nodeStat.selfLatencyMs)}ms`;
+    ctx.fillStyle = palette.textSecondary;
+    ctx.fillText(`${rpsText} · ${latText}`, x + 14, y + 80);
+
+    ctx.textAlign = 'right';
+    if (nodeStat.killed) {
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('DOWN', x + w - 12, y + 80);
+    } else if (nodeStat.rateLimited429Rps > 0.5) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`429:${Math.round(nodeStat.rateLimited429Rps)}`, x + w - 12, y + 80);
+    } else if (nodeStat.errorRate >= 0.03 && node.kind !== 'traffic-source') {
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText(`ERR ${Math.round(nodeStat.errorRate * 100)}%`, x + w - 12, y + 80);
+    } else if (nodeStat.queueDepth >= 1) {
+      ctx.fillStyle = nodeStat.queueUtilization >= 0.7 ? '#fbbf24' : palette.textMuted;
+      ctx.fillText(`Q ${Math.round(nodeStat.queueDepth)}`, x + w - 12, y + 80);
+    } else if (node.config.cacheHitRate !== undefined) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`HIT ${Math.round(nodeStat.effectiveCacheHitRate * 100)}%`, x + w - 12, y + 80);
+    } else {
+      ctx.fillStyle = healthColor!;
+      ctx.fillText(`${Math.round(nodeStat.utilization * 100)}%`, x + w - 12, y + 80);
+    }
+  } else {
+    // Static design-time spec summary
+    ctx.font = '500 10.5px "JetBrains Mono", monospace';
+    ctx.fillStyle = palette.textMuted;
+    ctx.textAlign = 'left';
+    ctx.fillText(truncateText(ctx, formatNodeSpecSummary(node), w - 76), x + 14, y + 76);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = entry.category === 'ai' ? '#a78bfa' : palette.textSecondary;
+    ctx.fillText(formatNodeFooterRight(node), x + w - 12, y + 76);
+  }
+
+  // Floating status pills above card (OFFLINE / CB OPEN / +Latency)
+  if (nodeStat?.killed) {
+    drawFloatingPill(ctx, x + w / 2, y - 12, 'OFFLINE', '#4c0519', '#f43f5e', '#fecdd3');
+  } else if (nodeStat?.circuitBreakerState === 'OPEN') {
+    drawFloatingPill(ctx, x + w / 2, y - 12, 'CB: OPEN', '#4c0519', '#f43f5e', '#fecdd3');
+  } else if (nodeStat?.circuitBreakerState === 'HALF_OPEN') {
+    drawFloatingPill(ctx, x + w / 2, y - 12, 'CB: HALF-OPEN', '#451a03', '#f59e0b', '#fde68a');
+  } else if (nodeStat && nodeStat.addedLatencyMs > 0) {
+    drawFloatingPill(
+      ctx,
+      x + w / 2,
+      y - 12,
+      `+${nodeStat.addedLatencyMs}ms CHAOS`,
+      '#451a03',
+      '#f59e0b',
+      '#fde68a',
+    );
   }
 
   // Connection ports
@@ -415,7 +633,11 @@ function drawNode(
     ctx.arc(pt.x, pt.y, highlighted ? 6.5 : 4.8, 0, Math.PI * 2);
     ctx.fillStyle = highlighted ? activeColor : palette.portFill;
     ctx.fill();
-    ctx.strokeStyle = highlighted ? '#ffffff' : isSelected || isHovered ? activeColor : palette.portBorder;
+    ctx.strokeStyle = highlighted
+      ? '#ffffff'
+      : isSelected || isHovered
+        ? activeColor
+        : palette.portBorder;
     ctx.lineWidth = highlighted ? 2 : 1.5;
     ctx.stroke();
   };
@@ -434,6 +656,9 @@ export function renderArchitectureCanvas(
 ): void {
   const palette = state.theme === 'dark' ? DARK_CANVAS_PALETTE : LIGHT_CANVAS_PALETTE;
   const { width, height, camera, graph } = state;
+  const sim = state.simSnapshot ?? null;
+  const isLive = sim !== null && sim.tick > 0;
+  const animTime = state.animTimeSec ?? 0;
 
   // Clear background
   ctx.save();
@@ -449,7 +674,7 @@ export function renderArchitectureCanvas(
 
   const nodeMap = new Map(graph.nodes.map((n) => [n.id, n]));
 
-  // Draw edges
+  // 1. Draw edges
   for (const edge of graph.edges) {
     const source = nodeMap.get(edge.sourceId);
     const target = nodeMap.get(edge.targetId);
@@ -462,10 +687,17 @@ export function renderArchitectureCanvas(
       state.selectedEdgeId === edge.id,
       state.hoveredEdgeId === edge.id,
       palette,
+      sim?.edgeStats[edge.id],
+      isLive,
     );
   }
 
-  // Draft connection preview wire
+  // 2. Draw live glowing packet particles + node ripples
+  if (state.particles && isLive) {
+    state.particles.render(ctx, graph);
+  }
+
+  // 3. Draft connection preview wire
   if (state.draftConnection) {
     const sourceNode = nodeMap.get(state.draftConnection.sourceNodeId);
     if (sourceNode) {
@@ -487,7 +719,7 @@ export function renderArchitectureCanvas(
     }
   }
 
-  // Draw nodes
+  // 4. Draw nodes with live heat-map & metrics
   for (const node of graph.nodes) {
     drawNode(
       ctx,
@@ -497,10 +729,13 @@ export function renderArchitectureCanvas(
       state.hoveredPort,
       state.draftConnection?.snapTargetNodeId === node.id,
       palette,
+      sim?.nodeStats[node.id],
+      isLive,
+      animTime,
     );
   }
 
-  // Draw marquee box selection
+  // 5. Draw marquee box selection
   if (state.marqueeWorldRect) {
     const r = state.marqueeWorldRect;
     ctx.save();
