@@ -198,19 +198,44 @@ export const RaceCanvasPane: React.FC<RaceCanvasPaneProps> = ({
         </div>
 
         <div className="font-mono-num flex items-center gap-2.5 text-[11px] shrink-0 whitespace-nowrap">
-          <span className={okPct >= 95 ? 'text-emerald-400' : okPct >= 80 ? 'text-amber-400' : 'text-rose-400'}>
+          <span
+            className={`font-semibold ${
+              okPct >= 95
+                ? isDark
+                  ? 'text-emerald-400'
+                  : 'text-emerald-700'
+                : okPct >= 80
+                  ? isDark
+                    ? 'text-amber-400'
+                    : 'text-amber-700'
+                  : isDark
+                    ? 'text-rose-400'
+                    : 'text-rose-600'
+            }`}
+          >
             OK {okPct.toFixed(1)}%
           </span>
-          <span className="text-slate-400">
-            P99 <strong className="text-slate-200">{Math.round(snapshot.summary.p99Ms)}ms</strong>
+          <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>
+            P99{' '}
+            <strong className={isDark ? 'text-slate-100' : 'text-slate-900'}>
+              {Math.round(snapshot.summary.p99Ms)}ms
+            </strong>
           </span>
-          <span className="text-emerald-400">{formatUsdCompact(cost.totalMonthlyUsd)}/mo</span>
-          <span className="text-cyan-400">Lint {lint.score}</span>
+          <span className={`font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
+            {formatUsdCompact(cost.totalMonthlyUsd)}/mo
+          </span>
+          <span className={`font-semibold ${isDark ? 'text-cyan-400' : 'text-cyan-700'}`}>
+            Lint {lint.score}
+          </span>
           <button
             type="button"
             onClick={() => fitView(size.width, size.height)}
             title="Fit View"
-            className="rounded p-1 text-slate-400 hover:bg-slate-700/40 hover:text-slate-200"
+            className={`rounded p-1 transition-colors ${
+              isDark
+                ? 'text-slate-400 hover:bg-slate-700/40 hover:text-slate-200'
+                : 'text-slate-500 hover:bg-slate-200 hover:text-slate-900'
+            }`}
           >
             <Maximize2 className="h-3 w-3" />
           </button>

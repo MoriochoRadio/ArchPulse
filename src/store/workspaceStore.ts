@@ -119,6 +119,16 @@ function scheduleSave(doc: ArchDocument): void {
   }, 250);
 }
 
+function clearUrlShareHash(): void {
+  try {
+    if (window.location.hash.startsWith('#arch=')) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+  } catch {
+    // Ignore history API restrictions
+  }
+}
+
 let toastSeq = 1;
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -368,6 +378,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       return false;
     }
     const imported = result.value;
+    clearUrlShareHash();
     saveStoredDocument(imported);
     set({
       document: imported,
@@ -387,6 +398,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const error = res.errors[0]?.message ?? 'Invalid Mermaid syntax';
       return { ok: false, error };
     }
+    clearUrlShareHash();
     saveStoredDocument(res.value);
     set({
       document: res.value,
@@ -406,6 +418,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const error = res.errors[0]?.message ?? 'Invalid docker-compose YAML';
       return { ok: false, error };
     }
+    clearUrlShareHash();
     saveStoredDocument(res.value);
     set({
       document: res.value,
@@ -423,6 +436,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     if (!preset) return;
     const { locale, showToast } = get();
     const doc = preset.build(locale);
+    clearUrlShareHash();
     saveStoredDocument(doc);
     set({
       document: doc,
@@ -437,6 +451,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   resetToStarter: () => {
     const { locale, showToast } = get();
     const starter = createStarterDocument(locale);
+    clearUrlShareHash();
     saveStoredDocument(starter);
     set({
       document: starter,
@@ -451,6 +466,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   newBlankCanvas: () => {
     const { locale, showToast } = get();
     const blank = createEmptyDocument(locale);
+    clearUrlShareHash();
     saveStoredDocument(blank);
     set({
       document: blank,

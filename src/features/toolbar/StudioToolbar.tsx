@@ -293,7 +293,11 @@ export const StudioToolbar: React.FC = () => {
                 type="button"
                 onClick={clearAllChaos}
                 title={t.toolbar.clearChaos}
-                className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25"
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium ${
+                  isDark
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25'
+                    : 'bg-emerald-100 border-emerald-400 text-emerald-800 hover:bg-emerald-200'
+                }`}
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
               </button>

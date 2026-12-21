@@ -72,7 +72,13 @@ const LiveLineChart: React.FC<LiveLineChartProps> = ({ title, unit, series, isDa
       }`}
     >
       <div className="mb-1 flex items-center justify-between gap-2 min-w-0">
-        <span className="text-[11px] font-semibold text-slate-300 truncate">{title}</span>
+        <span
+          className={`text-[11px] font-semibold truncate ${
+            isDark ? 'text-slate-300' : 'text-slate-700'
+          }`}
+        >
+          {title}
+        </span>
         <span className="font-mono-num text-[10px] text-slate-500 shrink-0 whitespace-nowrap">
           max {formatCompactVal(ceilMax, unit)}
           {unit === 'ms' && ceilMax >= 10000 ? '' : unit}
@@ -144,16 +150,24 @@ const LiveLineChart: React.FC<LiveLineChartProps> = ({ title, unit, series, isDa
   );
 };
 
-function severityBadgeClass(sev: SimEventSeverity): string {
+function severityBadgeClass(sev: SimEventSeverity, isDark: boolean): string {
   switch (sev) {
     case 'critical':
-      return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+      return isDark
+        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+        : 'bg-rose-100 text-rose-800 border-rose-300';
     case 'warning':
-      return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+      return isDark
+        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+        : 'bg-amber-100 text-amber-900 border-amber-300';
     case 'recovery':
-      return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      return isDark
+        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+        : 'bg-emerald-100 text-emerald-800 border-emerald-300';
     default:
-      return 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
+      return isDark
+        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+        : 'bg-cyan-100 text-cyan-800 border-cyan-300';
   }
 }
 
@@ -241,24 +255,36 @@ export const TelemetryDock: React.FC = () => {
                 {successPct.toFixed(1)}%
               </strong>
             </span>
-            <span className="text-slate-400 shrink-0">
-              P50 <strong className="text-cyan-400">{formatCompactMs(summary.p50Ms)}</strong> · P95{' '}
-              <strong className="text-amber-400">{formatCompactMs(summary.p95Ms)}</strong> · P99{' '}
-              <strong className="text-rose-400">{formatCompactMs(summary.p99Ms)}</strong>
+            <span className="text-slate-500 shrink-0">
+              P50 <strong className={isDark ? 'text-cyan-400' : 'text-cyan-700'}>{formatCompactMs(summary.p50Ms)}</strong> · P95{' '}
+              <strong className={isDark ? 'text-amber-400' : 'text-amber-700'}>{formatCompactMs(summary.p95Ms)}</strong> · P99{' '}
+              <strong className={isDark ? 'text-rose-400' : 'text-rose-600'}>{formatCompactMs(summary.p99Ms)}</strong>
             </span>
-            <span className="text-slate-400 shrink-0">
+            <span className="text-slate-500 shrink-0">
               {t.telemetry.estMonthly}:{' '}
-              <strong className="text-emerald-400">{compactEst}</strong>
+              <strong className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>{compactEst}</strong>
             </span>
             {summary.activeQueueDepth >= 1 && (
-              <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300 border border-amber-500/30">
-                {t.telemetry.activeQueues}: {Math.round(summary.activeQueueDepth)}
+              <span
+                className={`shrink-0 rounded border px-1.5 py-0.5 font-semibold ${
+                  isDark
+                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                    : 'bg-amber-100 text-amber-900 border-amber-300'
+                }`}
+              >
+                {t.telemetry.activeQueues}:{Math.round(summary.activeQueueDepth)}
               </span>
             )}
             {summary.total429Rps > 0.5 && (
-              <span className="shrink-0 inline-flex items-center gap-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-amber-300 border border-amber-500/40">
+              <span
+                className={`shrink-0 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-semibold ${
+                  isDark
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    : 'bg-amber-100 text-amber-900 border-amber-400'
+                }`}
+              >
                 <AlertTriangle className="h-3 w-3" />
-                {t.telemetry.rateLimited429}: {summary.total429Rps.toFixed(1)}/s
+                {t.telemetry.rateLimited429}:{summary.total429Rps.toFixed(0)}/s
               </span>
             )}
           </div>
@@ -317,8 +343,12 @@ export const TelemetryDock: React.FC = () => {
             }`}
           >
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-                <Terminal className="h-3 w-3 text-cyan-400" />
+              <span
+                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
+                  isDark ? 'text-slate-300' : 'text-slate-700'
+                }`}
+              >
+                <Terminal className={`h-3 w-3 ${isDark ? 'text-cyan-400' : 'text-cyan-600'}`} />
                 {t.telemetry.eventLogTitle}
               </span>
               <span className="font-mono-num text-[10px] text-slate-500">
@@ -332,36 +362,41 @@ export const TelemetryDock: React.FC = () => {
                   {t.telemetry.noEvents}
                 </div>
               ) : (
-                snapshot.events.slice(0, 40).map((ev) => (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onClick={() => {
-                      if (ev.nodeId) setSelectedNodes([ev.nodeId]);
-                    }}
-                    className={`flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[11px] transition-colors ${
-                      ev.nodeId
-                        ? isDark
-                          ? 'hover:bg-slate-800/80 cursor-pointer'
-                          : 'hover:bg-slate-200/70 cursor-pointer'
-                        : 'cursor-default'
-                    }`}
-                  >
-                    <span className="font-mono-num text-[10px] text-slate-500 shrink-0">
-                      T={ev.simTimeSec.toFixed(1)}s
-                    </span>
-                    <span
-                      className={`font-mono-num rounded border px-1 text-[9px] font-semibold uppercase shrink-0 ${severityBadgeClass(
-                        ev.severity,
-                      )}`}
+                snapshot.events.slice(0, 40).map((ev) => {
+                  const fullMsg = locale === 'ko' ? ev.messageKo : ev.messageEn;
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      title={fullMsg}
+                      onClick={() => {
+                        if (ev.nodeId) setSelectedNodes([ev.nodeId]);
+                      }}
+                      className={`flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[11px] transition-colors ${
+                        ev.nodeId
+                          ? isDark
+                            ? 'hover:bg-slate-800/80 cursor-pointer'
+                            : 'hover:bg-slate-200/70 cursor-pointer'
+                          : 'cursor-default'
+                      }`}
                     >
-                      {ev.code.replace('CHAOS_', '')}
-                    </span>
-                    <span className="truncate text-slate-300 dark:text-slate-300">
-                      {locale === 'ko' ? ev.messageKo : ev.messageEn}
-                    </span>
-                  </button>
-                ))
+                      <span className="font-mono-num text-[10px] text-slate-500 shrink-0">
+                        {ev.simTimeSec.toFixed(1)}s
+                      </span>
+                      <span
+                        className={`font-mono-num rounded border px-1 text-[9px] font-semibold uppercase shrink-0 ${severityBadgeClass(
+                          ev.severity,
+                          isDark,
+                        )}`}
+                      >
+                        {ev.code.replace('CHAOS_', '')}
+                      </span>
+                      <span className={`truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                        {fullMsg}
+                      </span>
+                    </button>
+                  );
+                })
               )}
             </div>
           </div>

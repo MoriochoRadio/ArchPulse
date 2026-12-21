@@ -43,21 +43,33 @@ export const CostPanel: React.FC = () => {
           <span
             className={`font-mono-num rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
               report.isLiveProjection
-                ? 'bg-emerald-500/20 text-emerald-300'
-                : 'bg-slate-800 text-slate-400'
+                ? isDark
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                : isDark
+                  ? 'bg-slate-800 text-slate-400'
+                  : 'bg-slate-200 text-slate-700'
             }`}
           >
             {report.isLiveProjection ? 'LIVE RPS' : 'STATIC'}
           </span>
         </div>
 
-        <div className="font-mono-num mt-1.5 text-2xl font-bold text-emerald-400">
+        <div
+          className={`font-mono-num mt-1.5 text-2xl font-bold ${
+            isDark ? 'text-emerald-400' : 'text-emerald-700'
+          }`}
+        >
           ${Math.round(report.totalMonthlyUsd).toLocaleString()}
-          <span className="ml-1 text-xs font-normal text-slate-400">/mo</span>
+          <span className="ml-1 text-xs font-normal text-slate-500">/mo</span>
         </div>
 
         {/* Infra vs LLM Split Bar */}
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800 flex">
+        <div
+          className={`mt-3 h-2 w-full overflow-hidden rounded-full flex ${
+            isDark ? 'bg-slate-800' : 'bg-slate-200'
+          }`}
+        >
           <div
             className="h-full bg-cyan-500 transition-all duration-300"
             style={{ width: `${infraPct}%` }}
@@ -70,24 +82,38 @@ export const CostPanel: React.FC = () => {
 
         <div className="font-mono-num mt-2 grid grid-cols-2 gap-2 text-[11px]">
           <div className="flex items-center gap-1.5">
-            <Server className="h-3 w-3 text-cyan-400 shrink-0" />
-            <span className="text-slate-400">{t.cost.infra}:</span>
-            <strong className="text-cyan-300">{formatUsd(report.monthlyInfraUsd)}</strong>
+            <Server className={`h-3 w-3 shrink-0 ${isDark ? 'text-cyan-400' : 'text-cyan-600'}`} />
+            <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>{t.cost.infra}:</span>
+            <strong className={isDark ? 'text-cyan-300' : 'text-cyan-800'}>
+              {formatUsd(report.monthlyInfraUsd)}
+            </strong>
           </div>
           <div className="flex items-center gap-1.5 justify-end">
-            <Sparkles className="h-3 w-3 text-violet-400 shrink-0" />
-            <span className="text-slate-400">{t.cost.llmTokens}:</span>
-            <strong className="text-violet-300">{formatUsd(report.monthlyLlmTokensUsd)}</strong>
+            <Sparkles className={`h-3 w-3 shrink-0 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+            <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>{t.cost.llmTokens}:</span>
+            <strong className={isDark ? 'text-violet-300' : 'text-violet-800'}>
+              {formatUsd(report.monthlyLlmTokensUsd)}
+            </strong>
           </div>
         </div>
 
         {report.isLiveProjection ? (
-          <div className="font-mono-num mt-2.5 flex items-center justify-between border-t border-slate-800/70 pt-2 text-[11px] text-slate-400">
+          <div
+            className={`font-mono-num mt-2.5 flex items-center justify-between border-t pt-2 text-[11px] ${
+              isDark
+                ? 'border-slate-800/70 text-slate-400'
+                : 'border-emerald-200 text-slate-600'
+            }`}
+          >
             <span>{t.cost.per1MReq}</span>
-            <strong className="text-slate-200">${report.costPer1MRequestsUsd.toFixed(2)}</strong>
+            <strong className={isDark ? 'text-slate-200' : 'text-slate-900'}>
+              ${report.costPer1MRequestsUsd.toFixed(2)}
+            </strong>
           </div>
         ) : (
-          <p className="mt-2.5 text-[10.5px] text-slate-400">{t.cost.runForTokensHint}</p>
+          <p className={`mt-2.5 text-[10.5px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            {t.cost.runForTokensHint}
+          </p>
         )}
       </div>
 
@@ -124,7 +150,11 @@ export const CostPanel: React.FC = () => {
                 </span>
               </div>
 
-              <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800/80">
+              <div
+                className={`mt-1.5 h-1 w-full overflow-hidden rounded-full ${
+                  isDark ? 'bg-slate-800/80' : 'bg-slate-200'
+                }`}
+              >
                 <div
                   className="h-full rounded-full"
                   style={{

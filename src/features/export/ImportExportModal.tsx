@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Code2,
@@ -83,6 +83,13 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
   const [importError, setImportError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setTab('export');
+      setImportError(null);
+    }
+  }, [open]);
 
   const document = useWorkspaceStore((s) => s.document);
   const locale = useWorkspaceStore((s) => s.locale);
@@ -257,11 +264,17 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-violet-300">
+                  <div
+                    className={`flex items-center gap-1.5 text-xs font-bold ${
+                      isDark ? 'text-violet-300' : 'text-violet-800'
+                    }`}
+                  >
                     <Link2 className="h-3.5 w-3.5" />
                     <span>{t.ioModal.shareUrlTitle}</span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-slate-400">{t.ioModal.shareUrlDesc}</p>
+                  <p className={`mt-0.5 text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                    {t.ioModal.shareUrlDesc}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -361,8 +374,12 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
                         onClick={() => setPreviewKind(pk)}
                         className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold uppercase transition-colors ${
                           previewKind === pk
-                            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                            : 'text-slate-400 hover:bg-slate-800/70'
+                            ? isDark
+                              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                              : 'bg-cyan-100 text-cyan-900 border border-cyan-400'
+                            : isDark
+                              ? 'text-slate-400 hover:bg-slate-800/70'
+                              : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
                         {pk}
@@ -372,7 +389,11 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
                   <button
                     type="button"
                     onClick={() => copyText(activePreview, 'preview', t.toasts.copiedToClipboard)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      isDark
+                        ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                        : 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200'
+                    }`}
                   >
                     {copiedId === 'preview' ? (
                       <Check className="h-3 w-3 text-emerald-400" />
@@ -404,8 +425,12 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
                     onClick={() => handleSelectImportKind('mermaid')}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                       importKind === 'mermaid'
-                        ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-300'
-                        : 'border-slate-800 text-slate-400 hover:bg-slate-800/60'
+                        ? isDark
+                          ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-300'
+                          : 'border-cyan-500 bg-cyan-100 text-cyan-900'
+                        : isDark
+                          ? 'border-slate-800 text-slate-400 hover:bg-slate-800/60'
+                          : 'border-slate-300 text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     <Code2 className="h-3.5 w-3.5" />
@@ -416,8 +441,12 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
                     onClick={() => handleSelectImportKind('compose')}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                       importKind === 'compose'
-                        ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-300'
-                        : 'border-slate-800 text-slate-400 hover:bg-slate-800/60'
+                        ? isDark
+                          ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-300'
+                          : 'border-cyan-500 bg-cyan-100 text-cyan-900'
+                        : isDark
+                          ? 'border-slate-800 text-slate-400 hover:bg-slate-800/60'
+                          : 'border-slate-300 text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     <FileCode2 className="h-3.5 w-3.5" />
@@ -428,8 +457,12 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
                     onClick={() => handleSelectImportKind('json')}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                       importKind === 'json'
-                        ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-300'
-                        : 'border-slate-800 text-slate-400 hover:bg-slate-800/60'
+                        ? isDark
+                          ? 'border-cyan-500/60 bg-cyan-500/20 text-cyan-300'
+                          : 'border-cyan-500 bg-cyan-100 text-cyan-900'
+                        : isDark
+                          ? 'border-slate-800 text-slate-400 hover:bg-slate-800/60'
+                          : 'border-slate-300 text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     <FileJson className="h-3.5 w-3.5" />
@@ -446,7 +479,11 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
                           importKind === 'mermaid' ? SAMPLE_MERMAID : SAMPLE_DOCKER_COMPOSE,
                         )
                       }
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-700"
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                        isDark
+                          ? 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                          : 'border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
                     >
                       {t.ioModal.loadSample}
                     </button>
@@ -462,7 +499,11 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-slate-700"
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                          isDark
+                            ? 'border-slate-700 bg-slate-800 text-cyan-300 hover:bg-slate-700'
+                            : 'border-cyan-400 bg-cyan-50 text-cyan-900 hover:bg-cyan-100'
+                        }`}
                       >
                         {t.ioModal.uploadJsonFile}
                       </button>

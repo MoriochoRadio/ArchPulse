@@ -192,6 +192,8 @@ services:
   });
 
   it('covers inferNodeKind variants and empty layout safety', () => {
+    expect(inferNodeKind('Web Users')).toBe('traffic-source');
+    expect(inferNodeKind('Mobile Clients')).toBe('traffic-source');
     expect(inferNodeKind('cloudfront-cdn')).toBe('cdn');
     expect(inferNodeKind('dynamodb-table')).toBe('nosql-db');
     expect(inferNodeKind('s3-bucket')).toBe('object-storage');

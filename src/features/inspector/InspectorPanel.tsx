@@ -194,71 +194,103 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({ embedded = false
           {/* Live Node Telemetry Card (visible when simulation has stepped) */}
           {simSnapshot.tick > 0 && simSnapshot.nodeStats[selectedNode.id] && (() => {
             const st = simSnapshot.nodeStats[selectedNode.id]!;
+            const tileCls = isDark
+              ? 'flex justify-between rounded bg-slate-950/50 px-2 py-1 text-slate-100'
+              : 'flex justify-between rounded border border-slate-200 bg-white px-2 py-1 text-slate-900';
+            const labelCls = isDark ? 'text-slate-400' : 'text-slate-500';
             return (
               <div
                 className={`rounded-xl border p-3 space-y-2 ${
                   isDark
                     ? 'border-cyan-500/25 bg-slate-900/80'
-                    : 'border-cyan-200 bg-cyan-50/50'
+                    : 'border-cyan-300 bg-cyan-50/70'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
+                  <span
+                    className={`text-[10px] font-semibold uppercase tracking-wider ${
+                      isDark ? 'text-cyan-400' : 'text-cyan-700'
+                    }`}
+                  >
                     {t.inspector.liveMetricsSection}
                   </span>
                   <span
                     className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold ${
                       st.killed
-                        ? 'bg-rose-500/20 text-rose-300'
+                        ? isDark
+                          ? 'bg-rose-500/20 text-rose-300'
+                          : 'bg-rose-100 text-rose-700 border border-rose-300'
                         : st.circuitBreakerState !== 'CLOSED'
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'bg-emerald-500/15 text-emerald-300'
+                          ? isDark
+                            ? 'bg-amber-500/20 text-amber-300'
+                            : 'bg-amber-100 text-amber-800 border border-amber-300'
+                          : isDark
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                     }`}
                   >
                     {st.killed ? 'OFFLINE' : `CB: ${st.circuitBreakerState}`}
                   </span>
                 </div>
                 <div className="font-mono-num grid grid-cols-2 gap-1.5 text-[11px]">
-                  <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
-                    <span className="text-slate-400">RPS</span>
-                    <span>{st.incomingRps.toFixed(1)}</span>
+                  <div className={tileCls}>
+                    <span className={labelCls}>RPS</span>
+                    <span className="font-semibold">{st.incomingRps.toFixed(1)}</span>
                   </div>
-                  <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
-                    <span className="text-slate-400">Load</span>
+                  <div className={tileCls}>
+                    <span className={labelCls}>Load</span>
                     <span
-                      className={
+                      className={`font-semibold ${
                         st.utilization >= 0.9
-                          ? 'text-rose-400'
+                          ? isDark
+                            ? 'text-rose-400'
+                            : 'text-rose-600'
                           : st.utilization >= 0.7
-                            ? 'text-amber-400'
-                            : 'text-emerald-400'
-                      }
+                            ? isDark
+                              ? 'text-amber-400'
+                              : 'text-amber-700'
+                            : isDark
+                              ? 'text-emerald-400'
+                              : 'text-emerald-700'
+                      }`}
                     >
                       {Math.round(st.utilization * 100)}%
                     </span>
                   </div>
-                  <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
-                    <span className="text-slate-400">Lat</span>
-                    <span>{Math.round(st.effectiveLatencyMs)}ms</span>
+                  <div className={tileCls}>
+                    <span className={labelCls}>Lat</span>
+                    <span className="font-semibold">{Math.round(st.effectiveLatencyMs)}ms</span>
                   </div>
-                  <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
-                    <span className="text-slate-400">Err</span>
-                    <span className={st.errorRate >= 0.05 ? 'text-rose-400' : 'text-slate-200'}>
+                  <div className={tileCls}>
+                    <span className={labelCls}>Err</span>
+                    <span
+                      className={`font-semibold ${
+                        st.errorRate >= 0.05
+                          ? isDark
+                            ? 'text-rose-400'
+                            : 'text-rose-600'
+                          : isDark
+                            ? 'text-slate-100'
+                            : 'text-slate-900'
+                      }`}
+                    >
                       {(st.errorRate * 100).toFixed(1)}%
                     </span>
                   </div>
                   {st.maxQueueSize > 0 && (
-                    <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
-                      <span className="text-slate-400">Queue</span>
-                      <span>
+                    <div className={tileCls}>
+                      <span className={labelCls}>Queue</span>
+                      <span className="font-semibold">
                         {Math.round(st.queueDepth)}/{st.maxQueueSize}
                       </span>
                     </div>
                   )}
                   {st.estimatedTokensPerSec > 0 && (
-                    <div className="flex justify-between rounded bg-slate-950/40 px-2 py-1">
-                      <span className="text-violet-300">Tok/s</span>
-                      <span className="text-violet-300">{st.estimatedTokensPerSec.toLocaleString()}</span>
+                    <div className={tileCls}>
+                      <span className={isDark ? 'text-violet-300' : 'text-violet-700'}>Tok/s</span>
+                      <span className={`font-semibold ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+                        {st.estimatedTokensPerSec.toLocaleString()}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -274,7 +306,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({ embedded = false
 
             return (
               <div className={`space-y-2.5 border-t pt-3.5 ${sectionBorder}`}>
-                <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-rose-400">
+                <h3
+                  className={`flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider ${
+                    isDark ? 'text-rose-400' : 'text-rose-600'
+                  }`}
+                >
                   <Flame className="h-3.5 w-3.5" />
                   {t.inspector.chaosSection}
                 </h3>
@@ -285,8 +321,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({ embedded = false
                     onClick={() => toggleKillNode(selectedNode.id)}
                     className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                       isKilled
-                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                        : 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                        ? isDark
+                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                          : 'border-emerald-400 bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                        : isDark
+                          ? 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                          : 'border-rose-300 bg-rose-100 text-rose-800 hover:bg-rose-200'
                     }`}
                   >
                     {isKilled ? <HeartPulse className="h-3.5 w-3.5" /> : <Skull className="h-3.5 w-3.5" />}
@@ -297,8 +337,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({ embedded = false
                 {selectedNode.kind !== 'traffic-source' && (
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400">{t.inspector.injectLatency}</span>
-                      <span className="font-mono-num text-amber-400">+{addedLat}ms</span>
+                      <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>
+                        {t.inspector.injectLatency}
+                      </span>
+                      <span className={`font-mono-num font-semibold ${isDark ? 'text-amber-400' : 'text-amber-700'}`}>
+                        +{addedLat}ms
+                      </span>
                     </div>
                     <div className="grid grid-cols-4 gap-1">
                       {[0, 250, 800, 2000].map((ms) => (
@@ -308,10 +352,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({ embedded = false
                           onClick={() => setNodeLatencyInjection(selectedNode.id, ms)}
                           className={`font-mono-num rounded-md border py-1 text-[10px] font-semibold transition-colors ${
                             addedLat === ms
-                              ? 'border-amber-500/60 bg-amber-500/20 text-amber-300'
+                              ? isDark
+                                ? 'border-amber-500/60 bg-amber-500/20 text-amber-300'
+                                : 'border-amber-500 bg-amber-100 text-amber-900'
                               : isDark
                                 ? 'border-slate-800 bg-slate-900 text-slate-400 hover:bg-slate-800'
-                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                                : 'border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100'
                           }`}
                         >
                           {ms === 0 ? '0ms' : `+${ms}`}
@@ -325,7 +371,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({ embedded = false
                   <button
                     type="button"
                     onClick={() => flushCacheNode(selectedNode.id)}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition-colors"
+                    className={`flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      isDark
+                        ? 'border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25'
+                        : 'border-sky-400 bg-sky-100 text-sky-800 hover:bg-sky-200'
+                    }`}
                   >
                     <Droplets className="h-3.5 w-3.5" />
                     <span>{t.inspector.flushCache}</span>
