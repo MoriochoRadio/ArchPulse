@@ -565,7 +565,7 @@ export const ArchitectureCanvas: React.FC = () => {
     hintText = t.onboarding.hintNodeSelected;
     hintActionLabel = null;
     hintActionHandler = null;
-  } else if (hasTriedSpike || spikeActive) {
+  } else if ((hasTriedSpike || spikeActive) && (isRunning || simTick > 0)) {
     hintText = t.onboarding.hintAfterSpike;
     hintActionLabel = t.onboarding.hintAfterSpikeAction;
     hintActionHandler = () => {

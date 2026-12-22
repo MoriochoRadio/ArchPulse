@@ -19,6 +19,7 @@ export const App: React.FC = () => {
   const toast = useWorkspaceStore((s) => s.toast);
   const clearToast = useWorkspaceStore((s) => s.clearToast);
   const viewMode = useRaceStore((s) => s.viewMode);
+  const dockExpanded = useSimulationStore((s) => s.dockExpanded);
 
   // Sync dark/light class onto <html>
   useEffect(() => {
@@ -68,8 +69,15 @@ export const App: React.FC = () => {
         return;
       }
 
-      // Pause global shortcuts while Welcome, Wizard, or Help modal is open
-      if (onboarding.welcomeOpen || onboarding.wizardOpen || onboarding.helpOpen) return;
+      // Pause global shortcuts while any modal dialog is open (Welcome, Wizard, Help, Export, Tour)
+      if (
+        onboarding.welcomeOpen ||
+        onboarding.wizardOpen ||
+        onboarding.helpOpen ||
+        window.document.querySelector('[role="dialog"]') !== null
+      ) {
+        return;
+      }
 
       if (e.code === 'Space' && !ctrl) {
         e.preventDefault();
@@ -170,7 +178,11 @@ export const App: React.FC = () => {
         )}
 
         {toast && (
-          <div className="pointer-events-auto fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
+          <div
+            className={`pointer-events-auto fixed left-1/2 z-40 -translate-x-1/2 transition-all ${
+              viewMode === 'single' && dockExpanded ? 'bottom-[212px]' : 'bottom-14'
+            }`}
+          >
             <button
               type="button"
               onClick={clearToast}

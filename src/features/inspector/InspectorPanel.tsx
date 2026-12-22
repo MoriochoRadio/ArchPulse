@@ -1036,10 +1036,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({ embedded = false
               {t.inspector.docDescription}
             </span>
             <textarea
-              rows={2}
+              rows={3}
               value={document.description ?? ''}
               onChange={(e) => updateDocumentMeta({ description: e.target.value })}
-              className={`${inputClass} resize-none`}
+              className={`${inputClass} leading-relaxed resize-none`}
             />
           </label>
           <NumberField

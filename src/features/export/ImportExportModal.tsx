@@ -91,6 +91,18 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ open, onCl
     }
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   const document = useWorkspaceStore((s) => s.document);
   const locale = useWorkspaceStore((s) => s.locale);
   const theme = useWorkspaceStore((s) => s.theme);

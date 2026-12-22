@@ -128,9 +128,12 @@ export const GuidedTourOverlay: React.FC = () => {
   };
 
   const isLastStep = stepIndex === TOUR_STEP_COUNT - 1;
+  const stepAlreadyActive =
+    (currentStep.target === 'sim-run' && isRunning) ||
+    (currentStep.target === 'sim-spike' && spikeActive);
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-50">
+    <div className="pointer-events-none fixed inset-0 z-[60]">
       {/* Precision dimmer with crisp spotlight ring */}
       {targetRect ? (
         <div
@@ -153,7 +156,7 @@ export const GuidedTourOverlay: React.FC = () => {
       <div
         role="dialog"
         aria-label={currentStep.title}
-        className={`pointer-events-auto fixed z-50 rounded-xl border p-4 shadow-2xl transition-all duration-200 ${
+        className={`pointer-events-auto fixed z-[60] rounded-xl border p-4 shadow-2xl transition-all duration-200 ${
           isDark
             ? 'border-white/[0.12] bg-[#15171c] text-neutral-100'
             : 'border-neutral-200 bg-white text-neutral-900'
@@ -195,18 +198,34 @@ export const GuidedTourOverlay: React.FC = () => {
         {currentStep.actionLabel && (
           <button
             type="button"
+            disabled={stepAlreadyActive}
             onClick={handleStepAction}
             className={`mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-              currentStep.target === 'sim-spike'
+              stepAlreadyActive
                 ? isDark
-                  ? 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                  : 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
-                : isDark
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300 cursor-default'
+                  : 'border-emerald-300 bg-emerald-50 text-emerald-800 cursor-default'
+                : currentStep.target === 'sim-spike'
+                  ? isDark
+                    ? 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                    : 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
+                  : isDark
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
             }`}
           >
-            <span>{currentStep.actionLabel}</span>
+            {stepAlreadyActive && <Check className="h-3.5 w-3.5" />}
+            <span>
+              {stepAlreadyActive
+                ? currentStep.target === 'sim-spike'
+                  ? locale === 'ko'
+                    ? '스파이크 ×5 활성 중'
+                    : 'Spike ×5 Active'
+                  : locale === 'ko'
+                    ? '시뮬레이션 실행 중'
+                    : 'Simulation Running'
+                : currentStep.actionLabel}
+            </span>
           </button>
         )}
 
