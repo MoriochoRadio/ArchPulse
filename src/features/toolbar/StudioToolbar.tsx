@@ -70,6 +70,7 @@ export const StudioToolbar: React.FC = () => {
 
   const openHelp = useOnboardingStore((s) => s.openHelp);
   const openWizard = useOnboardingStore((s) => s.openWizard);
+  const finishTour = useOnboardingStore((s) => s.finishTour);
   const markTriedSpike = useOnboardingStore((s) => s.markTriedSpike);
 
   const t = TRANSLATIONS[locale];
@@ -94,8 +95,8 @@ export const StudioToolbar: React.FC = () => {
           : 'border-neutral-200 bg-white text-neutral-900'
       }`}
     >
-      {/* Left: Brand + Sidebar Toggle + Preset Picker + Title */}
-      <div className="flex items-center gap-1.5 min-w-0">
+      {/* Left: Brand + Sidebar Toggle + Builder + Preset Picker + Title */}
+      <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
         {viewMode === 'single' && (
           <button
             type="button"
@@ -107,7 +108,7 @@ export const StudioToolbar: React.FC = () => {
           </button>
         )}
 
-        <div className="flex items-center gap-2 shrink-0 pr-1">
+        <div className="flex items-center gap-2 shrink-0 pr-0.5">
           <div
             className={`relative flex h-7 w-7 items-center justify-center rounded-md ${
               isDark ? 'bg-neutral-100 text-neutral-950' : 'bg-neutral-900 text-white'
@@ -115,10 +116,14 @@ export const StudioToolbar: React.FC = () => {
           >
             <Activity className="h-4 w-4 stroke-[2.25]" />
             {isRunning && (
-              <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-[#131418]" />
+              <span
+                className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ${
+                  isDark ? 'ring-[#131418]' : 'ring-white'
+                }`}
+              />
             )}
           </div>
-          <span className="text-[13px] font-semibold tracking-tight hidden xl:inline">
+          <span className="text-[13px] font-semibold tracking-tight hidden min-[1380px]:inline">
             ArchPulse
           </span>
         </div>
@@ -222,7 +227,7 @@ export const StudioToolbar: React.FC = () => {
             value={document.name}
             onChange={(e) => updateDocumentMeta({ name: e.target.value })}
             aria-label={t.inspector.docName}
-            className={`w-28 xl:w-40 min-w-0 shrink truncate rounded-md border border-transparent px-2 py-1 text-xs font-medium focus:outline-none transition-colors ${
+            className={`hidden min-[1380px]:block w-32 min-[1440px]:w-40 min-w-0 shrink truncate rounded-md border border-transparent px-2 py-1 text-xs font-medium focus:outline-none transition-colors ${
               isDark
                 ? 'bg-transparent text-neutral-200 hover:bg-white/[0.05] focus:border-white/20 focus:bg-[#0c0d10]'
                 : 'bg-transparent text-neutral-800 hover:bg-neutral-100 focus:border-neutral-300 focus:bg-white'
@@ -232,7 +237,7 @@ export const StudioToolbar: React.FC = () => {
       </div>
 
       {/* Center: Mode Switcher + Restrained Simulation Transport */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <div
           data-tour="mode-and-io"
           className={`flex items-center rounded-lg border p-0.5 ${
@@ -383,7 +388,7 @@ export const StudioToolbar: React.FC = () => {
       </div>
 
       {/* Right: Edit / Share / Help / Locale / Theme / Right Panel Toggle */}
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <button type="button" onClick={undo} disabled={!canUndo} title={t.toolbar.undo} className={iconBtn}>
           <Undo2 className="h-3.5 w-3.5" />
         </button>
@@ -398,7 +403,10 @@ export const StudioToolbar: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setIoModalOpen(true)}
+          onClick={() => {
+            finishTour();
+            setIoModalOpen(true);
+          }}
           className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
             isDark
               ? 'border-white/[0.12] bg-white/[0.04] text-neutral-200 hover:bg-white/[0.09]'
