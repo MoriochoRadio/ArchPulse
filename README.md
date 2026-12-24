@@ -1,83 +1,144 @@
-# ArchPulse
+<img src="docs/readme/banner.png" width="100%" alt="ArchPulse — 그린 구조에 트래픽을 흘려 보는 아키텍처 시뮬레이터. 1인 개인 프로젝트, 2026년 12월 (3일), AI 코딩 도구로 구현, 서버와 API 키 없이 브라우저에서 실행. 노드 17종 · 진단 규칙 12개, 테스트 56개 통과(계산 부분 구문 커버리지 96.9%), CI 16회 중 16회 · 배포 5회 중 5회 성공(2026-12-24). 오른쪽은 트래픽을 5배로 올린 채 실행 중인 캔버스 화면">
 
-> **Draw it. Run it. Break it. Ship it.**
->
-> 무한 캔버스 위에 시스템과 AI 인프라 아키텍처를 그리면 **실시간으로 트래픽·병목·장애 전파·토큰/인프라 비용까지 시뮬레이션**하는 100% 로컬 퍼스트(Zero-API) 인터랙티브 아키텍처 스튜디오
+<div align="center">
 
-[![Release](https://img.shields.io/badge/Release-v1.2.0-10b981)](https://github.com/MoriochoRadio/ArchPulse/releases/tag/v1.2.0)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-06b6d4)](https://moriochoradio.github.io/ArchPulse/)
-[![CI](https://github.com/MoriochoRadio/ArchPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/MoriochoRadio/ArchPulse/actions/workflows/ci.yml)
-[![Stack](https://img.shields.io/badge/Stack-React%20%7C%20TypeScript%20%7C%20Vite%20%7C%20HTML5%20Canvas-3b82f6)]()
-[![License](https://img.shields.io/badge/License-MIT-8b5cf6)](LICENSE)
+[![CI](https://github.com/MoriochoRadio/ArchPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/MoriochoRadio/ArchPulse/actions/workflows/ci.yml) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white) ![Vitest](https://img.shields.io/badge/Vitest-3-6E9F18?logo=vitest&logoColor=white)
 
-**Live Demo**: https://moriochoradio.github.io/ArchPulse/ *(API 키·로그인·설치 없이 브라우저에서 즉시 실행)*
+**바로 보기 → [moriochoradio.github.io/ArchPulse](https://moriochoradio.github.io/ArchPulse/)**
 
----
+**한국어** | [English](README.en.md)
 
-## 핵심 기능
+</div>
 
-- **실행 가능한 무한 캔버스 (HTML5 Canvas 2D)**: 커서 기준 줌(25%~250%), 팬, 격자 스냅, 포트 드래그 베지어 연결, 다중 선택·정렬, 100단계 커맨드 Undo/Redo, 실시간 미니맵
-- **17종 인프라 & AI/LLM 노드 카탈로그**: 클래식 백엔드·클라우드 12종 + 외부 API 1종 + 현대 AI/LLM 인프라 4종(`LLM Gateway`, `Semantic Cache`, `Vector DB`, `Agent Orchestrator`)
-- **결정론적 실시간 시뮬레이션 & 카오스 엔지니어링**: 고정 스텝(`dt=50ms`, Mulberry32 PRNG), 60fps 발광 패킷·열지도 글로우, 유한 큐/503 백프레셔, 분기별 504 타임아웃·재시도 폭주, 서킷 브레이커(`CLOSED↔OPEN↔HALF_OPEN`), 캐시 Flush Stampede, LLM RPM/TPM 429 버킷, 노드 Kill/지연 주입/글로벌 스파이크 ×5
-- **12대 로컬 아키텍처 린터 (`AP-001`~`AP-012`) & 월간 비용 모델**: API 없이 정적·동적 12개 규칙 자동 진단(0~100 건강도)과 고정 인프라 + 실시간 RPS 기반 LLM 토큰 월 추정비(`$/mo`) 산출
-- **A/B 분할 비교 레이스 모드 (Split-Screen Race)**: 동일 시드·트래픽·카오스로 Variant A vs Variant B를 듀얼 60fps 캔버스에서 동시 대결, 5대 지표 스코어보드·오버레이 차트·원클릭 **`B안 자동 최적화`** 지원
-- **실무 입출력 & 서버 없는 공유**: `.archpulse.json`, **URL Hash 공유(`#arch=...`)**, **Mermaid `flowchart LR` 양방향**, **`docker-compose.yml` 자동 분석·배치**, **벡터 SVG · 2x Hi-DPI PNG · Markdown 아키텍처 리포트** 내보내기
-- **제로-프릭션 자동 조립 & 원클릭 수정 (`v1.2`)**: 직접 끌어다 그리지 않고 서비스 유형·규모·목표 3단계만 고르면 1초 만에 실행 가능한 구조를 생성하는 **아키텍처 자동 조립 마법사**, 12대 린터 결함을 버튼 한 번으로 자동 삽입·증설·배선하는 **원클릭 자동 수정(`Ctrl+Z` 복원 지원)**, 노드 우측 **`+` 퀵 연결 추천 메뉴**
-- **첫 방문 인터랙티브 온보딩 & 스튜디오 크래프트 UI (`v1.1`)**: 첫 방문 퀵스타트 시트(10초 라이브 데모 · A/B 레이스 · 5단계 스포트라이트 투어), 캔버스 상황별 액션 힌트, `?` 빠른 가이드, 접이식 좌·우 패널과 자동 확장 텔레메트리 독, 인스턴스 `− / +` 스테퍼 & 세부 파라미터 접기(Progressive Disclosure), 뉴트럴 그래파이트(Dark) · 아키텍처 페이퍼(Light) 디자인 시스템
-- **한국어/영어 실시간 전환 & 다크/라이트 테마** + 실전 아키텍처 프리셋 7종
+> [!IMPORTANT]
+> 혼자 진행한 개인 프로젝트입니다. 화면에 나오는 지연 · 오류율 · 비용은 단순하게 만든 모델이 계산한 추정값이며, 실제 시스템을 잰 값이나 용량 산정 근거가 아닙니다. 설계 문서 · 코드 · 테스트는 AI 코딩 도구로 만들었고, 내가 한 일과 AI가 한 일은 [아래](#ai와-나눈-일)에 나눠 적었습니다.
 
----
+## 한눈에 보기
 
-## 로컬 실행 방법 (Quick Start)
+<table>
+<tr><th width="110" align="left">기획 의도</th><td>구조도를 그리는 데서 멈추지 말고, 그 자리에서 트래픽을 흘려 막히는 곳 · 장애가 번지는 범위 · 비용을 미리 보자</td></tr>
+<tr><th align="left">기간 · 인원</th><td>2026-12-20 ~ 12-22 (달력으로 3일, 첫 커밋에서 마지막 커밋까지 약 40시간) · 1인 · 개인 프로젝트</td></tr>
+<tr><th align="left">기술</th><td>TypeScript · React 19 · Vite 6 · HTML5 Canvas 2D · Zustand · Tailwind CSS 4 · Vitest · GitHub Actions · GitHub Pages</td></tr>
+<tr><th align="left">내 역할</th><td><b>주제를 정하고 AI 코딩 도구에 구현을 맡김 · 커밋, 변경 묶음(PR) 9개를 기본 브랜치에 합친 것, 릴리스는 모두 내 계정으로 기록됨 (직접 실행한 것과 AI 도구가 실행한 것은 기록으로 나뉘지 않음)</b></td></tr>
+<tr><th align="left">주요 결과</th><td>노드(서버 · 캐시 · DB 같은 구성 요소) <b>17종</b> · 구조의 문제를 짚는 진단 규칙 <b>12개</b> · 예시 구조 7종을 갖춘 시뮬레이터를 GitHub Pages에 배포<br>자동 테스트 <b>56개</b> 통과, 계산 부분(<code>src/core</code>)에서 테스트가 실행한 코드 비율(구문 커버리지) 96.9% (2026-12-24 다시 실행)<br>GitHub Actions: 푸시할 때마다 도는 자동 검사(CI) <b>16회 중 16회</b> · 배포 5회 중 5회 성공 (2026-12-24 기준)</td></tr>
+</table>
 
-```bash
-git clone https://github.com/MoriochoRadio/ArchPulse.git
-cd ArchPulse
-npm install
-npm run dev
+<p align="center">
+<a href="#1-왜-만들었나">왜 만들었나</a> ·
+<a href="#2-무엇을-하나">무엇을 하나</a> ·
+<a href="#3-어떻게-만들었나">어떻게 만들었나</a> ·
+<a href="#4-결과와-한계">결과와 한계</a> ·
+<a href="#5-리뷰">리뷰</a> ·
+<a href="#코드와-실행">코드와 실행</a>
+</p>
+
+## 1. 왜 만들었나
+
+구조도는 상자와 화살표로 연결 관계를 보여 줍니다. 트래픽이 몰릴 때 어디가 먼저 막히는지, 한 곳의 장애가 어디까지 번지는지, LLM(대형 언어 모델) 호출 한도에 언제 걸리는지는 그림에 나오지 않아 머릿속으로 짐작해야 합니다.
+
+| 문제 | 지금은 | 이 프로젝트는 |
+|---|---|---|
+| **멈춘&nbsp;그림** | 구조도에는 실행했을 때의 지연 · 오류 · 막히는 곳이 나오지 않음 | 그린 구조에 가상 트래픽을 흘려 노드마다 처리량 · 지연 · 오류율을 표시 |
+| **두&nbsp;안&nbsp;비교** | 캐시를 넣기 전과 후처럼 두 안을 같은 조건으로 견주기 어려움 | 같은 시드(난수의 출발값) · 같은 트래픽으로 두 구조를 나란히 실행해 점수판으로 비교(A/B 레이스) |
+| **장애&nbsp;상황** | 트래픽 폭주 · 외부 API 지연 · LLM 한도 초과 때의 거동을 머릿속으로만 추정 | 실행 중에 트래픽 5배 · 노드 중단 · 지연을 넣어 봄. 서버 · 로그인 · API 키 없이 브라우저에서 실행 |
+
+## 2. 무엇을 하나
+
+노드를 끌어다 잇고 실행을 누르면, 요청이 선을 따라 흐르면서 노드마다 처리량 · 지연 · 오류율이 바뀌고 아래에 그래프가 그려집니다. 실행 중에 트래픽을 5배로 올리거나 노드를 끄면 어디가 먼저 막히는지 볼 수 있고, 진단 탭은 걸린 규칙과 고치는 버튼을 보여 줍니다.
+
+<img src="docs/readme/screens.png" width="100%" alt="배포된 사이트의 실제 화면 세 장(2026-12-24 캡처). 1번 실행 · 장애 넣기 · 진단: 사용자 트래픽에서 API 게이트웨이, API 서버를 지나 Redis 캐시 · 관계형 DB 쪽과 시맨틱 캐시 · LLM 게이트웨이 쪽으로 갈라지는 구조를 실행 중이고, 트래픽 5배 버튼이 켜져 노드 다섯 개가 붉게 표시됨. 오른쪽 진단 탭에는 아키텍처 건강도 58/100과 오류 3건(AP-010 병목 포화 2건, AP-011 LLM 429 한도 초과 1건)이 나오고, 화면에 보이는 AP-010 두 건에는 인스턴스 자동 증설 버튼이 있음. 아래에는 지연시간 · 처리량 그래프와 이벤트 기록. 2번 A/B 레이스 점수판(화면 윗부분만 자름): LLM을 바로 부르는 A안과 시맨틱 캐시 · 서킷 브레이커를 넣은 B안을 시드 512로 나란히 실행, P99 지연 30000ms → 2158ms, 오류율 100.0% → 0.6%, 진단 점수(화면 표기: 린터 건강도) 58/100 → 100/100. 3번 자동 조립(창 부분만 자름): 서비스 종류 4가지 · 예상 트래픽 규모 3가지 · 목표를 고르는 3단계 창">
+
+<p align="center"><sub>배포된 사이트를 2026-12-24에 캡처한 화면입니다. 아래 표의 쓰는 사람은 요구사항 명세에 적은 대상이며, 사용자 조사 결과가 아닙니다.</sub></p>
+
+| 쓰는 사람 | 할 수 있는 일 |
+|---|---|
+| **백엔드 개발자** | 트래픽이 몰릴 때 먼저 막히는 곳을 보고, 캐시 · 큐 · 인스턴스 수를 바꿔 다시 실행 |
+| **LLM 서비스를 만드는 사람** | 호출 한도(429)에 걸리는 지점과 월 토큰 비용 추정을 보고, 캐시를 넣은 안과 나란히 비교 |
+| **시스템 설계를 공부 · 발표하는 사람** | 예시 구조 7종을 열어 장애를 넣어 보고, 링크 · Mermaid(글로 쓰는 도표 문법) · SVG(벡터 그림) · Markdown 보고서로 내보냄 |
+
+## 3. 어떻게 만들었나
+
+계산하는 부분(`src/core`)을 화면 코드와 떼어 두어 브라우저 없이 테스트합니다. `src/core`가 React나 화면 쪽 폴더, `window` 같은 브라우저 전역을 쓰면 코드 규칙 검사 도구(ESLint)의 규칙이 오류를 내고, CI가 매번 이 규칙을 검사합니다. 시뮬레이션은 시간을 50 ms씩 끊어 계산하고 시드가 정해진 난수를 써서, 같은 구조와 같은 시드면 같은 결과가 나옵니다.
+
+```mermaid
+flowchart LR
+    A[주제] --> B[설계 문서<br/>요구사항 명세 · 결정 기록 4건]
+    B --> C[그래프 모델 · 편집<br/>노드 17종]
+    C --> D[시뮬레이션 엔진<br/>50 ms 고정 스텝 · 시드 난수]
+    D --> E[진단 · 비용 추정<br/>규칙 12개]
+    D --> F[화면<br/>Canvas 2D · React 19]
+    E --> F
+    F --> G[검사<br/>Vitest 56개 · CI]
+    G --> I[PR 병합<br/>기본 브랜치]
+    I --> H[배포<br/>GitHub Pages]
+    classDef mine fill:#FFFFFF,stroke:#C8322B,stroke-width:3px,color:#C8322B
+    classDef plain fill:#FFFFFF,stroke:#9AA0A8,stroke-width:1px,color:#2B3038
+    class A mine
+    class B,C,D,E,F,G,H,I plain
 ```
 
-### 품질 검증 스크립트
+<p align="center"><sub>빨간 굵은 테두리 = 내가 정한 단계 · 회색 = AI 코딩 도구로 진행한 단계 (병합 · 배포는 내 계정으로 기록되어 있으나 직접 실행했는지는 기록으로 나뉘지 않음)</sub></p>
+
+### AI와 나눈 일
+
+| | 맡은 일 |
+|---|---|
+| **AI&nbsp;코딩&nbsp;도구** | 설계 문서 6종 · QA 보고서 1종 · 결정 기록 4건, 편집기 · 시뮬레이션 엔진 · 진단 규칙 · 화면 코드, 테스트 56개, CI · 배포 워크플로 |
+| **나** | 주제를 정하고 AI 코딩 도구에 구현을 맡김 · 커밋, 변경 묶음(PR) 9개를 기본 브랜치에 합친 것, 릴리스는 모두 내 계정으로 기록됨 (직접 실행한 것과 AI 도구가 실행한 것은 기록으로 나뉘지 않음) |
+
+<table>
+<tr><th width="70" align="left">상황</th><td>v1.0.0은 자동 테스트 49개와 요구사항 점검표를 모두 통과했지만, 그 뒤 배포된 사이트의 화면 점검에서 밝은 테마에서 글자가 잘 안 보이는 곳, A/B 레이스에서 B안을 적용한 뒤 상태가 어긋나는 곳, 가져오기에서 복수형 이름표(users · clients)를 트래픽 출발점으로 읽지 못하는 곳이 나왔습니다(<a href="https://github.com/MoriochoRadio/ArchPulse/issues/23">이슈 #23</a>).</td></tr>
+<tr><th align="left">한 일</th><td>AI 코딩 도구로 화면 · 상태 코드를 중심으로 15개 파일(계산 부분의 가져오기 추론 1곳 포함)을 고쳐 v1.0.1을 냈습니다. v1.2.0 뒤에는 화면 크기 2가지 · 언어 2가지 · 테마 2가지 조합의 점검에서 겹침 · 잘림 같은 결함 <b>8건</b>이 나와 v1.2.1에서 고쳤습니다(<a href="https://github.com/MoriochoRadio/ArchPulse/pull/30">PR #30</a>).</td></tr>
+<tr><th align="left">결과</th><td>패치를 두 번 낸 뒤에도 CI는 통과했고 지금 배포판은 <b>v1.2.1</b>입니다. 이 결함들은 자동 테스트가 아니라 배포 화면 점검에서 나왔고, 화면 쪽 자동 테스트는 아직 없습니다.</td></tr>
+</table>
+
+## 4. 결과와 한계
+
+| 항목 | 결과 |
+|---|---|
+| 배포 | GitHub Pages에서 열림(2026-12-24 확인). 빌드 크기 168.5 kB(전송할 때의 gzip 압축 기준, JS 159.1 + CSS 9.4), 문서에 정한 목표는 300 kB 이하 |
+| 자동 테스트 | 테스트 파일 10개 · **56개** 통과. `src/core` 커버리지 구문 96.9% · 분기 83.2% · 함수 98.3% (통과 기준 85 · 80 · 85) |
+| 재현성 | 같은 구조 · 같은 시드로 200틱(시뮬레이션 10초)을 두 번 돌리면 결과가 같음(테스트 `UT-SIM-001`) |
+| A/B 예시 | 내장 예시(시드 512)에서 LLM을 바로 부르는 A안은 P99 지연(가장 느린 1% 요청의 지연) 30,000 ms · 오류율 100%, 캐시와 서킷 브레이커(오류가 이어지면 호출을 잠시 끊는 장치)를 넣은 B안은 **2,158 ms · 0.6%** (모델 안에서의 값) |
+| 자동화 | CI(타입 검사 · 린트 · 테스트와 커버리지 기준 · 빌드) **16회 중 16회**, 배포 5회 중 5회 성공 (2026-12-24 기준) |
+
+> [!WARNING]
+> **한계** — 지연 · 오류율 · 비용은 단순하게 만든 모델의 추정값이며 실제 시스템과 맞춰 본 적이 없습니다. 노드 기본값(처리량 · 지연 · 단가)은 출처가 문서에 적혀 있지 않고, 30,000 ms는 모델이 지연을 자르는 상한입니다. 자동 테스트는 계산 코드(`src/core`와 캔버스 좌표 변환)에만 있어, 화면 동작은 PR 본문의 점검 기록으로만 남아 있습니다. 글꼴은 Google Fonts에서 불러오고 1280×720 이상 데스크톱 화면만 다루며, 이슈 21건이 모두 내 계정에서 나와 다른 사람이 써 본 기록은 없습니다.
+
+## 5. 리뷰
+
+설계 문서가 먼저 만들어진 뒤 달력으로 3일 동안 여덟 버전이 나왔고, 계산 코드에는 테스트 56개가 붙어 있습니다. 그런데도 v1.0.0과 v1.2.0 뒤에 결함이 나와 패치를 두 번 냈고(v1.0.0 뒤의 한 건은 테스트가 붙어 있던 계산 부분의 가져오기 추론, 나머지는 화면 · 상태), **두 번 모두 자동 테스트가 아니라 배포 화면 점검에서 나왔습니다**.
+
+**다시 한다면** 자동 테스트를 `src/core`에서 멈추지 않고, 브라우저에서 화면을 여는 테스트까지 CI에 넣겠습니다.
+
+## 코드와 실행
+
+| 위치 | 내용 |
+|---|---|
+| [`src/core/`](src/core/) | 화면과 떼어 둔 계산 부분 — 시뮬레이션 엔진 · 진단 규칙 · 비용 추정 · 가져오기와 내보내기 · 자동 조립 |
+| [`src/canvas/`](src/canvas/) · [`src/features/`](src/features/) | Canvas 2D로 그리는 부분 · 화면 구성 요소 |
+| [`src/store/`](src/store/) · [`src/presets/`](src/presets/) | 상태 관리와 실행 루프 · 예시 구조 7종 |
+| [`docs/`](docs/) | 설계 문서 6종 · QA 보고서 1종 · 결정 기록 4건 |
+| [`.github/workflows/`](.github/workflows/) | CI · GitHub Pages 배포 |
+
 ```bash
-npm run typecheck      # TypeScript strict 검사
-npm run lint           # ESLint (src/core 순수 격리 규칙 NFR-004 포함)
-npm run test:coverage  # Vitest 49개 단위/통합/성능 테스트 + 커버리지 게이트
-npm run build          # 프로덕션 번들 빌드
+npm ci
+npm run dev            # 개발 서버 (주소는 터미널에 표시됨)
+npm run test:coverage  # 테스트 56개 + 커버리지 기준 확인
+npm run build          # dist/ 에 정적 파일 생성
 ```
 
----
+Node.js 24에서 확인했습니다(CI와 같은 버전). API 키나 서버는 필요 없습니다.
 
-## 소프트웨어 설계 산출물 (Documentation)
+## 더 보기
 
-ArchPulse는 체계적인 하이브리드 SDLC(선행 설계 동결 → 마일스톤별 이슈/브랜치/PR/CI/브라우저 QA)를 준수해 제작되었습니다.
+| 문서 | 내용 |
+|---|---|
+| [프로젝트&nbsp;기록&nbsp;전체](docs/프로젝트_기록.md) | 이전 README 전체 (기능 목록 · 검증 명령 · 버전별 진행 표) |
+| [헌장](docs/00-project-charter-and-sdlc.md) · [요구사항&nbsp;명세](docs/01-prd-srs.md) | 배경 · 범위 · 요구사항 번호와 추적 표 |
+| [구조](docs/02-system-architecture.md) · [시뮬레이션&nbsp;명세](docs/03-domain-and-simulation-spec.md) | 계층 구조 · 노드 17종 기본값 · 계산식 · 진단 규칙 12개 |
+| [결정&nbsp;기록](docs/adr/) | Canvas 2D · 고정 스텝 엔진 · 서버 없는 구조 · 상태 관리를 고른 이유 4건 |
+| [화면&nbsp;설계](docs/04-ui-ux-and-visual-spec.md) | 화면 배치 · 단축키 · 색 |
+| [테스트&nbsp;계획](docs/05-test-and-quality-plan.md) · [v1.0.0&nbsp;QA&nbsp;보고서](docs/06-v1-release-qa-report.md) | 테스트 구성 · v1.0.0 시점 점검 결과(테스트 49개일 때) |
 
-| 문서 | 설명 |
-| :--- | :--- |
-| [00. 프로젝트 헌장 & SDLC/형상관리 계획서](docs/00-project-charter-and-sdlc.md) | 비전, 스코프, 하이브리드 개발 프로세스, Git 전략, DoD |
-| [01. 요구사항 명세서 (PRD / SRS) & RTM](docs/01-prd-srs.md) | 기능(FR)·비기능(NFR) 요구사항, 우선순위(MoSCoW), 추적 매트릭스 |
-| [02. 시스템 아키텍처 설계서 (C4 Model)](docs/02-system-architecture.md) | C4 다이어그램, Pure Domain Core 격리, 60fps/10Hz 이중 경로 |
-| [03. 도메인 모델 & 시뮬레이션 수학 명세서](docs/03-domain-and-simulation-spec.md) | 17종 노드 카탈로그, 결정론적 큐잉·서킷브레이커·LLM 비용 수식, 12대 린터 규칙 |
-| [04. UI/UX 설계서 & 비주얼 디자인 시스템](docs/04-ui-ux-and-visual-spec.md) | Precision Telemetry 다크/라이트 UI, 레이아웃, 단축키, 프리셋 |
-| [05. 테스트 전략 & 품질 보증(QA) 계획서](docs/05-test-and-quality-plan.md) | 3계층 테스트 피라미드, 케이스 명세, CI/CD 파이프라인 |
-| [06. v1.0.0 최종 QA 및 RTM 검증 보고서](docs/06-v1-release-qa-report.md) | 전 마일스톤 이력, FR/NFR 100% 검증 결과, 커버리지·성능 실측치 |
-| [ADR 001~004 (Accepted)](docs/adr/) | Canvas 2D, 결정론적 엔진, 로컬 퍼스트, Zustand+Command 결정 기록 |
-
----
-
-## 마일스톤 완료 현황
-
-| 마일스톤 | 목표 | 상태 |
-| :--- | :--- | :---: |
-| **Phase 0** | 저장소·형상관리 거버넌스 수립 및 정식 설계 산출물 베이스라인 완성 | 완료 (`PR #2`) |
-| **v0.1** | 코어 무한 캔버스, 17종 노드 팔레트, Undo/Redo, JSON 저장/불러오기, 한/영 i18n, 테마 | 완료 (`v0.1.0`) |
-| **v0.2** | 결정론적 시뮬레이션 엔진, 60fps 패킷/열지도, 카오스 주입, 텔레메트리 차트 | 완료 (`v0.2.0`) |
-| **v0.3** | AI/LLM 프리셋, 12대 로컬 린터, 월간 인프라+토큰 비용, A/B 분할 비교 레이스 | 완료 (`v0.3.0`) |
-| **v1.0** | URL 공유, Mermaid/Docker Compose 입출력, SVG/PNG/Markdown 리포트, GitHub Pages 배포 | 완료 (`v1.0.1`) |
-| **v1.1** | 첫 방문 온보딩(퀵스타트·5단계 투어·힌트·`?` 가이드) & 스튜디오 크래프트 UI 전면 리디자인 | 완료 (`v1.1.0`) |
-| **v1.2** | 3단계 아키텍처 자동 조립 마법사, 12대 린터 원클릭 자동 수정, 노드 옆 `+` 퀵 연결 메뉴 | 완료 (`v1.2.0`) |
-
----
-
-## 기여 및 형상관리 규칙
-
-자세한 브랜치 전략, 커밋 컨벤션, PR 체크리스트는 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고해 주세요.
+<sub>MIT License · 화면의 수치는 시뮬레이션 추정값이며 실제 성능 · 비용을 보장하지 않음 · 외부 데이터 사용 없음</sub>
